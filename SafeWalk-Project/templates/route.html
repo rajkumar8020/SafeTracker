@@ -1,0 +1,704 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SafeWalk — Route Finder</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet-routing-machine/dist/leaflet-routing-machine.css"
+    />
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='style.css') }}"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"
+    />
+
+    <style>
+      /* ── ROUTE PAGE LAYOUT ── */
+      .route-page {
+        max-width: 100%;
+      }
+
+      /* ── INPUT CARD ── */
+      .route-input-card {
+        width: 92%;
+        margin: 16px auto 0;
+        background: rgba(6, 13, 26, 0.85);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 16px;
+        padding: 20px 24px;
+        backdrop-filter: blur(16px);
+      }
+
+      .route-input-card .card-title {
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: #00ff9d;
+        margin-bottom: 16px;
+      }
+
+      .route-fields {
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+        align-items: center;
+      }
+
+      .route-field {
+        position: relative;
+        flex: 1;
+        min-width: 200px;
+      }
+
+      .route-field-icon {
+        position: absolute;
+        left: 14px;
+        top: 50%;
+        transform: translateY(-50%);
+        font-size: 15px;
+        pointer-events: none;
+      }
+
+      .route-field input {
+        width: 100%;
+        padding: 12px 14px 12px 40px;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.05);
+        color: #e8eaf0;
+        font-size: 14px;
+        font-family: inherit;
+        outline: none;
+        transition: all 0.3s;
+      }
+
+      .route-field input::placeholder {
+        color: #6b7280;
+      }
+
+      .route-field input:focus {
+        border-color: rgba(0, 255, 157, 0.35);
+        background: rgba(0, 255, 157, 0.04);
+        box-shadow: 0 0 0 3px rgba(0, 255, 157, 0.06);
+      }
+
+      .route-field input:focus + .route-field-icon,
+      .route-field input:not(:placeholder-shown) + .route-field-icon {
+        color: #00ff9d;
+        transform: translateY(-50%) scale(1.1);
+      }
+
+      /* Swap button */
+      .swap-btn {
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: #9ca3af;
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 16px;
+        flex-shrink: 0;
+        transition: all 0.25s;
+      }
+
+      .swap-btn:hover {
+        background: rgba(0, 255, 157, 0.1);
+        color: #00ff9d;
+        border-color: rgba(0, 255, 157, 0.3);
+      }
+
+      /* Action buttons */
+      .route-actions {
+        display: flex;
+        gap: 10px;
+        margin-top: 14px;
+        flex-wrap: wrap;
+      }
+
+      .btn-find {
+        flex: 1;
+        padding: 12px 20px;
+        background: #00ff9d;
+        color: #020916;
+        border: none;
+        border-radius: 10px;
+        font-weight: 700;
+        font-size: 14px;
+        cursor: pointer;
+        transition: all 0.3s;
+        box-shadow: 0 0 20px rgba(0, 255, 157, 0.25);
+        min-width: 130px;
+      }
+
+      .btn-find:hover {
+        background: #00e88d;
+        transform: translateY(-2px);
+        box-shadow: 0 0 32px rgba(0, 255, 157, 0.4);
+      }
+      .btn-find:disabled {
+        background: rgba(0, 255, 157, 0.3);
+        cursor: not-allowed;
+        transform: none;
+      }
+
+      .btn-save {
+        padding: 12px 20px;
+        background: rgba(255, 255, 255, 0.06);
+        color: #9ca3af;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 10px;
+        font-weight: 600;
+        font-size: 14px;
+        cursor: pointer;
+        transition: all 0.3s;
+        min-width: 110px;
+      }
+
+      .btn-save:hover {
+        background: rgba(255, 255, 255, 0.1);
+        color: white;
+      }
+
+      /* ── RISK BAR ── */
+      .risk-bar {
+        width: 92%;
+        margin: 12px auto 0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 12px;
+        padding: 11px 20px;
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid rgba(255, 255, 255, 0.06);
+        border-radius: 50px;
+      }
+
+      .risk-mode-group {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .risk-label {
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+        color: #6b7280;
+      }
+
+      .toggle-wrap {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .toggle-wrap span {
+        font-size: 13px;
+        font-weight: 600;
+        color: #6b7280;
+        transition: color 0.3s;
+      }
+      .toggle-wrap .active-day {
+        color: #00ff9d;
+      }
+      .toggle-wrap .active-night {
+        color: #a78bfa;
+      }
+
+      .night-switch {
+        position: relative;
+        width: 52px;
+        height: 26px;
+        cursor: pointer;
+        flex-shrink: 0;
+      }
+      .night-switch input {
+        display: none;
+      }
+
+      .night-switch .track {
+        position: absolute;
+        inset: 0;
+        border-radius: 26px;
+        background: rgba(0, 255, 157, 0.15);
+        border: 1px solid rgba(0, 255, 157, 0.3);
+        transition: all 0.35s;
+      }
+
+      .night-switch input:checked + .track {
+        background: rgba(139, 92, 246, 0.2);
+        border-color: rgba(139, 92, 246, 0.5);
+      }
+
+      .night-switch .knob {
+        position: absolute;
+        top: 3px;
+        left: 3px;
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        background: #00ff9d;
+        font-size: 11px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition:
+          transform 0.35s cubic-bezier(0.4, 0, 0.2, 1),
+          background 0.35s;
+        pointer-events: none;
+      }
+
+      .night-switch input:checked ~ .knob {
+        transform: translateX(26px);
+        background: #a78bfa;
+      }
+
+      .multiplier-badge {
+        padding: 4px 14px;
+        border-radius: 20px;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.8px;
+        border: 1px solid rgba(0, 255, 157, 0.3);
+        background: rgba(0, 255, 157, 0.08);
+        color: #00ff9d;
+        transition: all 0.35s;
+        white-space: nowrap;
+      }
+
+      .multiplier-badge.night-mode {
+        border-color: rgba(139, 92, 246, 0.4);
+        background: rgba(139, 92, 246, 0.1);
+        color: #c4b5fd;
+      }
+
+      .night-info {
+        font-size: 12px;
+        font-weight: 600;
+        color: #c4b5fd;
+        white-space: nowrap;
+        display: none;
+      }
+
+      .night-info.show {
+        display: block;
+      }
+
+      /* ── MAP ── */
+      #map {
+        width: 92%;
+        height: 520px;
+        margin: 14px auto 0;
+        border-radius: 14px;
+        border: 1px solid rgba(0, 255, 157, 0.2);
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+        display: block;
+        overflow: hidden;
+        position: relative;
+      }
+
+      /* ── LOADER (inside map) ── */
+      #loader {
+        display: none;
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        background: rgba(6, 13, 26, 0.95);
+        border: 1px solid rgba(0, 255, 157, 0.25);
+        border-radius: 14px;
+        padding: 32px 44px;
+        text-align: center;
+        z-index: 9999;
+        backdrop-filter: blur(16px);
+        box-shadow: 0 0 40px rgba(0, 255, 157, 0.1);
+        min-width: 200px;
+      }
+
+      .loader-spin {
+        width: 40px;
+        height: 40px;
+        border: 3px solid rgba(0, 255, 157, 0.15);
+        border-top-color: #00ff9d;
+        border-radius: 50%;
+        animation: spin 0.8s linear infinite;
+        margin: 0 auto 14px;
+      }
+
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      #loader p {
+        font-size: 13px;
+        font-weight: 700;
+        color: #00ff9d;
+        letter-spacing: 1px;
+        font-family: monospace;
+        margin: 0;
+      }
+
+      /* ── ROUTE INFO PANEL ── */
+      #routeInfo {
+        display: none;
+        width: 92%;
+        margin: 14px auto 0;
+        background: rgba(6, 13, 26, 0.85);
+        border: 1px solid rgba(0, 255, 157, 0.2);
+        border-radius: 14px;
+        padding: 18px 22px;
+        backdrop-filter: blur(12px);
+      }
+
+      .route-info-title {
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: #00ff9d;
+        margin-bottom: 14px;
+      }
+
+      .route-info-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+        gap: 12px;
+      }
+
+      .route-stat {
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(255, 255, 255, 0.07);
+        border-radius: 10px;
+        padding: 14px 16px;
+      }
+
+      .route-stat-label {
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+        color: #6b7280;
+        margin-bottom: 6px;
+      }
+
+      .route-stat-value {
+        font-size: 18px;
+        font-weight: 700;
+        color: #e8eaf0;
+      }
+
+      .route-stat-value.green {
+        color: #000000;
+      }
+      .route-stat-value.red {
+        color: #ffffff;
+      }
+
+      /* ── LEGEND ── */
+      .route-legend-bar {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        flex-wrap: wrap;
+        width: 92%;
+        margin: 12px auto 40px;
+        padding: 12px 20px;
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid rgba(255, 255, 255, 0.06);
+        border-radius: 10px;
+      }
+
+      .legend-title {
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+        color: #6b7280;
+      }
+
+      .leg-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 12.5px;
+        font-weight: 500;
+        color: #9ca3af;
+      }
+      .leg-line {
+        width: 30px;
+        height: 5px;
+        border-radius: 3px;
+        flex-shrink: 0;
+      }
+      .leg-dot {
+        width: 11px;
+        height: 11px;
+        border-radius: 50%;
+        flex-shrink: 0;
+      }
+
+      /* Leaflet routing box style fix */
+      .leaflet-routing-container {
+        background: rgba(6, 13, 26, 0.95) !important;
+        border: 1px solid rgba(0, 255, 157, 0.2) !important;
+        border-radius: 12px !important;
+        color: #e8eaf0 !important;
+        max-height: 280px;
+        overflow-y: auto;
+        font-size: 13px !important;
+      }
+
+      .leaflet-routing-alt {
+        max-height: 200px;
+        overflow-y: auto;
+      }
+
+      @media (max-width: 768px) {
+        #map {
+          height: 380px;
+          width: 96%;
+        }
+        .route-input-card,
+        .risk-bar,
+        #routeInfo,
+        .route-legend-bar {
+          width: 96%;
+        }
+        .route-fields {
+          flex-direction: column;
+        }
+        .swap-btn {
+          align-self: flex-start;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="navbar">
+      <h1>SafeWalk</h1>
+      <nav>
+        <a href="/dashboard">← Dashboard</a>
+      </nav>
+    </header>
+
+    <h2 class="page-title">🧭 Find Safe Route</h2>
+
+    <div class="route-page">
+      <!-- INPUT CARD -->
+      <div class="route-input-card">
+        <div class="card-title">📍 Enter your journey</div>
+
+        <form id="routeForm" action="/save-route" method="POST">
+          <div class="route-fields">
+            <div class="route-field">
+              <input
+                id="start"
+                name="start"
+                placeholder="Start — place name or lat,lon"
+                autocomplete="off"
+                required
+              />
+              <span class="route-field-icon">🟢</span>
+            </div>
+
+            <button
+              type="button"
+              class="swap-btn"
+              onclick="swapLocations()"
+              title="Swap"
+            >
+              ⇅
+            </button>
+
+            <div class="route-field">
+              <input
+                id="end"
+                name="end"
+                placeholder="Destination — place name or lat,lon"
+                autocomplete="off"
+                required
+              />
+              <span class="route-field-icon">🔴</span>
+            </div>
+          </div>
+
+          <div class="route-actions">
+            <button
+              type="button"
+              class="btn-find"
+              id="findBtn"
+              onclick="findRoute()"
+            >
+              🔍 Find Safe Route
+            </button>
+            <button type="submit" class="btn-save">💾 Save Route</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- RISK MODE BAR -->
+      <div class="risk-bar">
+        <div class="risk-mode-group">
+          <span class="risk-label">⚡ Risk</span>
+          <div class="toggle-wrap">
+            <span id="dayLabel" class="active-day">☀ Day 1×</span>
+            <label class="night-switch">
+              <input
+                type="checkbox"
+                id="nightToggle"
+                onchange="applyRiskMode()"
+              />
+              <div class="track"></div>
+              <div class="knob" id="knobIcon">☀</div>
+            </label>
+            <span id="nightLabel">🌙 Night 1.8×</span>
+          </div>
+          <div class="multiplier-badge" id="multiplierBadge">✕ 1.0× Day</div>
+        </div>
+        <span class="night-info" id="nightInfo"
+          >🌙 Avoidance radius expanded to 900m</span
+        >
+      </div>
+
+      <!-- MAP CONTAINER -->
+      <div
+        style="
+          position: relative;
+          width: 92%;
+          margin: 14px auto 0;
+          border-radius: 14px;
+          overflow: hidden;
+        "
+      >
+        <div id="map"></div>
+        <div id="loader">
+          <div class="loader-spin"></div>
+          <p>Finding Route...</p>
+        </div>
+      </div>
+
+      <!-- ROUTE INFO PANEL -->
+      <div id="routeInfo">
+        <div class="route-info-title">📊 Route Summary</div>
+        <div class="route-info-grid">
+          <div class="route-stat">
+            <div class="route-stat-label">Distance</div>
+            <div class="route-stat-value green" id="statDistance">—</div>
+          </div>
+          <div class="route-stat">
+            <div class="route-stat-label">Est. Walk Time</div>
+            <div class="route-stat-value" id="statTime">—</div>
+          </div>
+          <div class="route-stat">
+            <div class="route-stat-label">Danger Zones</div>
+            <div class="route-stat-value red" id="statDanger">—</div>
+          </div>
+          <div class="route-stat">
+            <div class="route-stat-label">Risk Mode</div>
+            <div class="route-stat-value" id="statMode">Day 1×</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- LEGEND -->
+      <div class="route-legend-bar">
+        <span class="legend-title">Map Key</span>
+        <div class="leg-item">
+          <div class="leg-line" style="background: #ff3b5c"></div>
+          Shortest Route
+        </div>
+        <div class="leg-item">
+          <div class="leg-line" style="background: #6ec1ff"></div>
+          Alternative
+        </div>
+        <div class="leg-item">
+          <div class="leg-line" style="background: #00ff9d"></div>
+          Safe Route
+        </div>
+        <div class="leg-item">
+          <div class="leg-dot" style="background: #ff3b5c"></div>
+          High Risk Zone
+        </div>
+        <div class="leg-item">
+          <div class="leg-dot" style="background: #00ff9d"></div>
+          Safe Area
+        </div>
+        <div class="leg-item">
+          <div class="leg-dot" style="background: #fb923c"></div>
+          Moderate Risk
+        </div>
+      </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet-routing-machine/dist/leaflet-routing-machine.js"></script>
+
+    <script>
+      window.riskMultiplier = 1.0;
+      window.isNightMode = false;
+
+      function applyRiskMode() {
+        const night = document.getElementById("nightToggle").checked;
+        window.isNightMode = night;
+        window.riskMultiplier = night ? 1.8 : 1.0;
+
+        const badge = document.getElementById("multiplierBadge");
+        const knob = document.getElementById("knobIcon");
+        const dayLbl = document.getElementById("dayLabel");
+        const ngtLbl = document.getElementById("nightLabel");
+        const info = document.getElementById("nightInfo");
+        const stat = document.getElementById("statMode");
+
+        if (night) {
+          badge.textContent = "✕ 1.8× Night";
+          badge.classList.add("night-mode");
+          knob.textContent = "🌙";
+          dayLbl.classList.remove("active-day");
+          ngtLbl.classList.add("active-night");
+          info.classList.add("show");
+          if (stat) stat.textContent = "Night 1.8×";
+        } else {
+          badge.textContent = "✕ 1.0× Day";
+          badge.classList.remove("night-mode");
+          knob.textContent = "☀";
+          dayLbl.classList.add("active-day");
+          ngtLbl.classList.remove("active-night");
+          info.classList.remove("show");
+          if (stat) stat.textContent = "Day 1×";
+        }
+      }
+
+      function swapLocations() {
+        const s = document.getElementById("start");
+        const e = document.getElementById("end");
+        [s.value, e.value] = [e.value, s.value];
+      }
+
+      /* Auto-detect time */
+      (function () {
+        const h = new Date().getHours();
+        if (h >= 20 || h < 6) {
+          document.getElementById("nightToggle").checked = true;
+          applyRiskMode();
+        }
+      })();
+    </script>
+
+    <script src="{{ url_for('static', filename='route.js') }}"></script>
+  </body>
+</html>

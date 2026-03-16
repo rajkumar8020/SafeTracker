@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Emergency Contacts</title>
+
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='contacts.css') }}"
+    />
+
+    <style>
+      .contacts-list {
+        list-style: none;
+        padding: 0;
+        margin-top: 20px;
+      }
+
+      .contacts-list li {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        background: rgba(255, 255, 255, 0.08);
+        padding: 12px 15px;
+        margin-bottom: 10px;
+        border-radius: 8px;
+      }
+
+      .contact-actions a {
+        margin-left: 10px;
+        text-decoration: none;
+        padding: 6px 10px;
+        border-radius: 6px;
+        font-size: 14px;
+      }
+
+      .edit-btn {
+        background: #00ff9d;
+        color: black;
+      }
+
+      .delete-btn {
+        background: red;
+        color: white;
+      }
+    </style>
+  </head>
+
+  <body>
+    <header class="navbar">
+      <h1>SafeWalk</h1>
+
+      <nav>
+        <a href="/dashboard">Dashboard</a>
+        <a href="/logout">Logout</a>
+      </nav>
+    </header>
+
+    <main class="contacts-container">
+      <h2>Emergency Contacts</h2>
+
+      <!-- ADD CONTACT -->
+
+      <form action="/save-contact" method="POST" class="contact-form">
+        <input type="text" name="name" placeholder="Contact Name" required />
+
+        <input type="text" name="phone" placeholder="+91XXXXXXXXXX" required />
+
+        <button type="submit">Add Contact</button>
+      </form>
+
+      <h3>Saved Contacts</h3>
+
+      <ul class="contacts-list">
+        {% for contact in contacts %}
+
+        <li>
+          <div>
+            <span class="contact-name"><b>{{ contact.name }}</b></span
+            ><br />
+
+            <span class="contact-phone">{{ contact.phone }}</span>
+          </div>
+
+          <div class="contact-actions">
+            <a href="/edit-contact/{{ contact._id }}" class="edit-btn">Edit</a>
+
+            <a
+              href="/delete-contact/{{ contact._id }}"
+              class="delete-btn"
+              onclick="return confirm('Delete this contact?');"
+            >
+              Delete
+            </a>
+          </div>
+        </li>
+
+        {% endfor %}
+      </ul>
+    </main>
+  </body>
+</html>

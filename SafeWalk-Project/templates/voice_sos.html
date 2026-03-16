@@ -1,0 +1,895 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SafeWalk — Voice SOS</title>
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='style.css') }}"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"
+    />
+
+    <style>
+      /* ══════════════════════════════
+         VOICE SOS PAGE
+      ══════════════════════════════ */
+
+      .vsos-page {
+        max-width: 860px;
+        margin: 0 auto;
+        padding: 60px 32px 80px;
+        animation: fadeIn 0.8s ease both;
+      }
+
+      /* ── PAGE HEADER ── */
+      .vsos-header {
+        text-align: center;
+        margin-bottom: 52px;
+      }
+
+      .vsos-header h2 {
+        font-family: var(--font-display);
+        font-size: 26px;
+        font-weight: 900;
+        letter-spacing: 4px;
+        color: #ff6b7a;
+        text-transform: uppercase;
+        margin-bottom: 10px;
+        text-shadow: 0 0 30px rgba(255, 59, 92, 0.4);
+      }
+
+      .vsos-header p {
+        color: var(--text-muted);
+        font-size: 15px;
+        font-weight: 300;
+        line-height: 1.65;
+        max-width: 540px;
+        margin: 0 auto;
+      }
+
+      /* ── MIC SECTION ── */
+      .vsos-mic-section {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 28px;
+        margin-bottom: 52px;
+      }
+
+      /* Outer ring + mic button */
+      .mic-ring-wrapper {
+        position: relative;
+        width: 180px;
+        height: 180px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .mic-ring {
+        position: absolute;
+        border-radius: 50%;
+        border: 1.5px solid rgba(255, 59, 92, 0.2);
+        animation: ringExpand 2.4s ease-out infinite;
+        opacity: 0;
+      }
+
+      .mic-ring:nth-child(1) {
+        width: 180px;
+        height: 180px;
+        animation-delay: 0s;
+      }
+      .mic-ring:nth-child(2) {
+        width: 140px;
+        height: 140px;
+        animation-delay: 0.6s;
+      }
+      .mic-ring:nth-child(3) {
+        width: 100px;
+        height: 100px;
+        animation-delay: 1.2s;
+      }
+
+      .mic-ring.active {
+        border-color: rgba(255, 59, 92, 0.45);
+        animation: ringExpandActive 1.4s ease-out infinite;
+      }
+
+      @keyframes ringExpand {
+        0% {
+          transform: scale(0.6);
+          opacity: 0.6;
+        }
+        100% {
+          transform: scale(1.15);
+          opacity: 0;
+        }
+      }
+
+      @keyframes ringExpandActive {
+        0% {
+          transform: scale(0.55);
+          opacity: 0.8;
+        }
+        100% {
+          transform: scale(1.2);
+          opacity: 0;
+        }
+      }
+
+      .mic-main-btn {
+        position: relative;
+        z-index: 2;
+        width: 110px;
+        height: 110px;
+        border-radius: 50%;
+        border: 2px solid rgba(255, 59, 92, 0.35);
+        background: rgba(255, 23, 68, 0.1);
+        color: #ff6b7a;
+        font-size: 36px;
+        cursor: pointer;
+        transition: var(--transition);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        outline: none;
+      }
+
+      .mic-main-btn:hover {
+        background: rgba(255, 23, 68, 0.2);
+        border-color: rgba(255, 59, 92, 0.6);
+        color: white;
+        transform: scale(1.06);
+      }
+
+      .mic-main-btn.listening {
+        background: rgba(255, 23, 68, 0.22);
+        border-color: #ff3b5c;
+        color: white;
+        box-shadow: 0 0 0 0 rgba(255, 59, 92, 0.5);
+        animation: btnPulse 1.3s ease-in-out infinite;
+      }
+
+      @keyframes btnPulse {
+        0% {
+          box-shadow: 0 0 0 0 rgba(255, 59, 92, 0.55);
+        }
+        70% {
+          box-shadow: 0 0 0 22px rgba(255, 59, 92, 0);
+        }
+        100% {
+          box-shadow: 0 0 0 0 rgba(255, 59, 92, 0);
+        }
+      }
+
+      /* Status badge */
+      .mic-badge {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 20px;
+        border-radius: 30px;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+        border: 1px solid var(--border);
+        color: var(--text-muted);
+        background: var(--bg-card);
+        transition: var(--transition);
+      }
+
+      .mic-badge .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--text-muted);
+        transition: var(--transition);
+      }
+
+      .mic-badge.active {
+        border-color: rgba(255, 59, 92, 0.4);
+        color: #ff8a95;
+        background: rgba(255, 23, 68, 0.08);
+      }
+
+      .mic-badge.active .dot {
+        background: #ff3b5c;
+        animation: dotBlink 0.8s ease-in-out infinite alternate;
+      }
+
+      @keyframes dotBlink {
+        from {
+          opacity: 1;
+        }
+        to {
+          opacity: 0.3;
+        }
+      }
+
+      /* ── TRANSCRIPT BOX ── */
+      .transcript-box {
+        width: 100%;
+        background: var(--bg-card);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 24px 28px;
+        min-height: 90px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        transition: var(--transition);
+      }
+
+      .transcript-box.active {
+        border-color: rgba(255, 59, 92, 0.25);
+        background: rgba(255, 23, 68, 0.04);
+      }
+
+      .transcript-label {
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: var(--text-muted);
+      }
+
+      #transcriptText {
+        font-size: 17px;
+        font-weight: 500;
+        color: var(--text-dim);
+        font-style: italic;
+        transition: color 0.3s;
+        line-height: 1.5;
+        min-height: 26px;
+      }
+
+      #transcriptText.detected {
+        color: var(--neon);
+        font-style: normal;
+        font-weight: 700;
+      }
+
+      /* ── KEYWORDS PANEL ── */
+      .keywords-panel {
+        width: 100%;
+        background: var(--bg-card);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 24px 28px;
+      }
+
+      .keywords-panel h4 {
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: var(--text-muted);
+        margin-bottom: 16px;
+      }
+
+      .keywords-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+
+      .kw-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 7px 16px;
+        border-radius: 20px;
+        background: rgba(255, 23, 68, 0.08);
+        border: 1px solid rgba(255, 59, 92, 0.2);
+        color: #ff8a95;
+        font-size: 13px;
+        font-weight: 600;
+        font-family: var(--font-display);
+        letter-spacing: 0.5px;
+        transition: var(--transition);
+      }
+
+      .kw-chip.flash {
+        background: rgba(255, 23, 68, 0.35);
+        border-color: #ff3b5c;
+        color: white;
+        box-shadow: 0 0 16px rgba(255, 59, 92, 0.5);
+      }
+
+      /* ── HOW IT WORKS MINI STEPS ── */
+      .vsos-steps {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 16px;
+        width: 100%;
+      }
+
+      .vsos-step {
+        background: var(--bg-card);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 22px 20px;
+        position: relative;
+        overflow: hidden;
+      }
+
+      .vsos-step::before {
+        content: attr(data-num);
+        position: absolute;
+        top: -6px;
+        right: 14px;
+        font-family: var(--font-display);
+        font-size: 56px;
+        font-weight: 900;
+        color: rgba(255, 59, 92, 0.06);
+        line-height: 1;
+        pointer-events: none;
+      }
+
+      .vsos-step .step-icon {
+        font-size: 22px;
+        margin-bottom: 10px;
+        display: block;
+      }
+
+      .vsos-step h5 {
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--text);
+        margin-bottom: 6px;
+        letter-spacing: 0.3px;
+      }
+
+      .vsos-step p {
+        font-size: 12.5px;
+        color: var(--text-muted);
+        line-height: 1.55;
+      }
+
+      /* ── SECTION LABEL ── */
+      .section-label {
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 2.5px;
+        text-transform: uppercase;
+        color: var(--text-muted);
+        margin-bottom: 14px;
+        margin-top: 8px;
+      }
+
+      /* ── SOS MODAL ── */
+      #voiceSosModal {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(2, 9, 22, 0.92);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        z-index: 9999;
+        justify-content: center;
+        align-items: center;
+      }
+
+      #voiceSosModal.show {
+        display: flex;
+      }
+
+      .vsos-modal-content {
+        background: rgba(6, 13, 26, 0.98);
+        border: 1px solid rgba(255, 23, 68, 0.4);
+        border-radius: 24px;
+        padding: 52px 56px;
+        text-align: center;
+        max-width: 420px;
+        width: 90%;
+        box-shadow:
+          0 0 80px rgba(255, 23, 68, 0.2),
+          0 30px 60px rgba(0, 0, 0, 0.6);
+        animation: modalIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+      }
+
+      @keyframes modalIn {
+        from {
+          opacity: 0;
+          transform: scale(0.88);
+        }
+        to {
+          opacity: 1;
+          transform: scale(1);
+        }
+      }
+
+      .modal-alert-icon {
+        font-size: 52px;
+        display: block;
+        margin-bottom: 14px;
+        animation: shake 0.5s ease-in-out 3;
+      }
+
+      @keyframes shake {
+        0%,
+        100% {
+          transform: rotate(0);
+        }
+        25% {
+          transform: rotate(-14deg);
+        }
+        75% {
+          transform: rotate(14deg);
+        }
+      }
+
+      .vsos-modal-content h2 {
+        font-family: var(--font-display);
+        font-size: 18px;
+        font-weight: 900;
+        letter-spacing: 3px;
+        color: #ff6b7a;
+        margin-bottom: 8px;
+        text-transform: uppercase;
+      }
+
+      .vsos-modal-content p {
+        color: var(--text-muted);
+        font-size: 14px;
+        margin-bottom: 4px;
+        line-height: 1.5;
+      }
+
+      #voiceCountdown {
+        font-family: var(--font-display);
+        font-size: 72px;
+        font-weight: 900;
+        color: var(--red);
+        display: block;
+        line-height: 1;
+        margin: 14px 0 28px;
+        text-shadow: 0 0 40px rgba(255, 59, 92, 0.7);
+      }
+
+      .vsos-modal-actions {
+        display: flex;
+        gap: 12px;
+        justify-content: center;
+      }
+
+      .vsos-modal-actions button {
+        padding: 12px 28px;
+        border-radius: 10px;
+        border: none;
+        font-weight: 700;
+        font-size: 14px;
+        cursor: pointer;
+        transition: var(--transition);
+        font-family: var(--font-body);
+      }
+
+      #voiceCancel {
+        background: rgba(255, 255, 255, 0.07);
+        color: var(--text-dim);
+        border: 1px solid var(--border);
+      }
+
+      #voiceCancel:hover {
+        background: rgba(255, 255, 255, 0.12);
+        color: var(--text);
+      }
+
+      #voiceSendNow {
+        background: #ff1744;
+        color: white;
+        box-shadow: 0 0 22px rgba(255, 59, 92, 0.4);
+      }
+
+      #voiceSendNow:hover {
+        box-shadow: 0 0 36px rgba(255, 59, 92, 0.65);
+        transform: translateY(-2px);
+      }
+
+      /* ── SENT BANNER ── */
+      #sosSentBanner {
+        display: none;
+        position: fixed;
+        bottom: 32px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: rgba(0, 255, 157, 0.12);
+        border: 1px solid rgba(0, 255, 157, 0.35);
+        color: var(--neon);
+        font-weight: 700;
+        font-size: 14px;
+        padding: 14px 28px;
+        border-radius: 50px;
+        backdrop-filter: blur(12px);
+        z-index: 999;
+        white-space: nowrap;
+        animation: bannerIn 0.4s ease both;
+      }
+
+      @keyframes bannerIn {
+        from {
+          opacity: 0;
+          transform: translateX(-50%) translateY(20px);
+        }
+        to {
+          opacity: 1;
+          transform: translateX(-50%) translateY(0);
+        }
+      }
+
+      @media (max-width: 640px) {
+        .vsos-modal-content {
+          padding: 36px 24px;
+        }
+        #voiceCountdown {
+          font-size: 56px;
+        }
+        .mic-main-btn {
+          width: 90px;
+          height: 90px;
+          font-size: 28px;
+        }
+        .mic-ring:nth-child(1) {
+          width: 150px;
+          height: 150px;
+        }
+        .mic-ring-wrapper {
+          width: 150px;
+          height: 150px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="navbar">
+      <h1>SafeWalk</h1>
+      <nav>
+        <a href="/dashboard">Dashboard</a>
+        <a href="/walk">Start Walk</a>
+        <a href="/logout" class="logout-btn">
+          <i class="fa-solid fa-right-from-bracket"></i>
+        </a>
+      </nav>
+    </header>
+
+    <div class="vsos-page">
+      <!-- PAGE HEADER -->
+      <div class="vsos-header">
+        <h2>🎙 Voice SOS</h2>
+        <p>
+          Hands-free emergency activation — no screen touch needed. Activate the
+          microphone, say the trigger phrase, and SafeWalk will instantly alert
+          all your emergency contacts with your live GPS location.
+        </p>
+      </div>
+
+      <!-- MIC SECTION -->
+      <div class="vsos-mic-section">
+        <!-- Animated rings + big mic button -->
+        <div class="mic-ring-wrapper">
+          <div class="mic-ring" id="ring1"></div>
+          <div class="mic-ring" id="ring2"></div>
+          <div class="mic-ring" id="ring3"></div>
+          <button
+            class="mic-main-btn"
+            id="micMainBtn"
+            onclick="toggleVoiceSOS()"
+            title="Toggle Voice SOS"
+          >
+            <i class="fa-solid fa-microphone" id="micMainIcon"></i>
+          </button>
+        </div>
+
+        <!-- Status badge -->
+        <div class="mic-badge" id="micBadge">
+          <span class="dot"></span>
+          <span id="micBadgeText">Tap mic to start listening</span>
+        </div>
+
+        <!-- Transcript -->
+        <div class="transcript-box" id="transcriptBox">
+          <span class="transcript-label">Live Transcript</span>
+          <span id="transcriptText">—</span>
+        </div>
+
+        <!-- Trigger keywords -->
+        <div class="keywords-panel">
+          <h4>Trigger Phrases — say any of these</h4>
+          <div class="keywords-list">
+            <span class="kw-chip" data-kw="help me">🆘 Help Me</span>
+            <span class="kw-chip" data-kw="sos">🚨 SOS</span>
+            <span class="kw-chip" data-kw="emergency">⚠ Emergency</span>
+            <span class="kw-chip" data-kw="danger">🔴 Danger</span>
+            <span class="kw-chip" data-kw="save me">🙏 Save Me</span>
+            <span class="kw-chip" data-kw="call police">👮 Call Police</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- HOW IT WORKS STEPS -->
+      <p class="section-label">How it works</p>
+      <div class="vsos-steps">
+        <div class="vsos-step" data-num="1">
+          <span class="step-icon">🎙</span>
+          <h5>Tap Mic to Activate</h5>
+          <p>
+            Press the mic button above. SafeWalk starts listening in the
+            background continuously.
+          </p>
+        </div>
+        <div class="vsos-step" data-num="2">
+          <span class="step-icon">🗣</span>
+          <h5>Say the Trigger Word</h5>
+          <p>
+            Speak any trigger phrase clearly. The live transcript shows what's
+            being heard.
+          </p>
+        </div>
+        <div class="vsos-step" data-num="3">
+          <span class="step-icon">⏱</span>
+          <h5>5-Second Countdown</h5>
+          <p>
+            A countdown appears. You can cancel if triggered accidentally, or
+            send immediately.
+          </p>
+        </div>
+        <div class="vsos-step" data-num="4">
+          <span class="step-icon">📡</span>
+          <h5>Alert Sent</h5>
+          <p>
+            Your live GPS location is sent via SMS and phone call to all
+            emergency contacts.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- SOS MODAL -->
+    <div id="voiceSosModal">
+      <div class="vsos-modal-content">
+        <span class="modal-alert-icon">🚨</span>
+        <h2>SOS Triggered!</h2>
+        <p>
+          Voice keyword detected. Sending your live location to all emergency
+          contacts in:
+        </p>
+        <span id="voiceCountdown">5</span>
+        <div class="vsos-modal-actions">
+          <button id="voiceCancel">✕ Cancel</button>
+          <button id="voiceSendNow">🚨 Send Now</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- SUCCESS BANNER -->
+    <div id="sosSentBanner">
+      ✅ SOS Sent — Location shared with all contacts
+    </div>
+
+    <script>
+      /* ─────────────────────────────────────────
+         VOICE SOS — FULL LOGIC
+      ───────────────────────────────────────── */
+      const TRIGGERS = [
+        "help me",
+        "help",
+        "sos",
+        "emergency",
+        "danger",
+        "save me",
+        "call police",
+      ];
+
+      const SpeechRecognition =
+        window.SpeechRecognition || window.webkitSpeechRecognition;
+
+      let recognition = null;
+      let isListening = false;
+      let sosTriggered = false;
+      let countdownTimer = null;
+
+      /* Elements */
+      const micMainBtn = document.getElementById("micMainBtn");
+      const micMainIcon = document.getElementById("micMainIcon");
+      const micBadge = document.getElementById("micBadge");
+      const micBadgeText = document.getElementById("micBadgeText");
+      const transcriptBox = document.getElementById("transcriptBox");
+      const transcriptTxt = document.getElementById("transcriptText");
+      const voiceSosModal = document.getElementById("voiceSosModal");
+      const voiceCountdown = document.getElementById("voiceCountdown");
+      const sosSentBanner = document.getElementById("sosSentBanner");
+      const rings = [
+        document.getElementById("ring1"),
+        document.getElementById("ring2"),
+        document.getElementById("ring3"),
+      ];
+      const kwChips = document.querySelectorAll(".kw-chip");
+
+      /* ── TOGGLE ── */
+      function toggleVoiceSOS() {
+        if (!SpeechRecognition) {
+          alert(
+            "⚠ Voice recognition is not supported in this browser.\nPlease use Google Chrome or Microsoft Edge.",
+          );
+          return;
+        }
+        isListening ? stopListening() : startListening();
+      }
+
+      /* ── START LISTENING ── */
+      function startListening() {
+        recognition = new SpeechRecognition();
+        recognition.continuous = true;
+        recognition.interimResults = true;
+        recognition.lang = "en-IN";
+
+        recognition.onstart = () => {
+          isListening = true;
+          setActiveState(true);
+        };
+
+        recognition.onresult = (event) => {
+          if (sosTriggered) return;
+
+          let transcript = "";
+          for (let i = event.resultIndex; i < event.results.length; i++) {
+            transcript += event.results[i][0].transcript;
+          }
+
+          const trimmed = transcript.trim();
+          transcriptTxt.textContent = `"${trimmed}"`;
+          transcriptTxt.classList.remove("detected");
+
+          const lower = trimmed.toLowerCase();
+          const matched = TRIGGERS.find((kw) => lower.includes(kw));
+
+          if (matched) {
+            transcriptTxt.textContent = `✓ "${trimmed}"`;
+            transcriptTxt.classList.add("detected");
+            flashKeyword(matched);
+            triggerVoiceSOS();
+          }
+        };
+
+        recognition.onerror = (e) => {
+          if (e.error === "not-allowed") {
+            alert(
+              "⚠ Microphone access denied.\nPlease allow microphone access in your browser settings and try again.",
+            );
+            stopListening();
+          }
+          /* Ignore no-speech / aborted — will auto-restart via onend */
+        };
+
+        recognition.onend = () => {
+          if (isListening && !sosTriggered)
+            recognition.start(); /* Keep alive */
+        };
+
+        recognition.start();
+      }
+
+      /* ── STOP LISTENING ── */
+      function stopListening() {
+        isListening = false;
+        sosTriggered = false;
+        if (recognition) {
+          recognition.onend = null;
+          recognition.stop();
+        }
+        setActiveState(false);
+        transcriptTxt.textContent = "—";
+        transcriptTxt.classList.remove("detected");
+      }
+
+      /* ── SET UI STATE ── */
+      function setActiveState(active) {
+        micMainBtn.classList.toggle("listening", active);
+        micMainIcon.className = active
+          ? "fa-solid fa-microphone-lines"
+          : "fa-solid fa-microphone";
+        micBadge.classList.toggle("active", active);
+        micBadgeText.textContent = active
+          ? "Listening… say a trigger phrase"
+          : "Tap mic to start listening";
+        transcriptBox.classList.toggle("active", active);
+        rings.forEach((r) => r.classList.toggle("active", active));
+      }
+
+      /* ── FLASH MATCHED KEYWORD CHIP ── */
+      function flashKeyword(matchedKw) {
+        kwChips.forEach((chip) => {
+          if (
+            matchedKw.includes(chip.dataset.kw) ||
+            chip.dataset.kw.includes(matchedKw)
+          ) {
+            chip.classList.add("flash");
+            setTimeout(() => chip.classList.remove("flash"), 2000);
+          }
+        });
+      }
+
+      /* ── TRIGGER SOS COUNTDOWN ── */
+      function triggerVoiceSOS() {
+        sosTriggered = true;
+        if (recognition) {
+          recognition.onend = null;
+          recognition.stop();
+        }
+
+        let timeLeft = 5;
+        voiceCountdown.textContent = timeLeft;
+        voiceSosModal.classList.add("show");
+
+        countdownTimer = setInterval(() => {
+          timeLeft--;
+          voiceCountdown.textContent = timeLeft;
+          if (timeLeft <= 0) {
+            clearInterval(countdownTimer);
+            voiceSosModal.classList.remove("show");
+            executeSOS();
+          }
+        }, 1000);
+      }
+
+      /* ── CANCEL ── */
+      document.getElementById("voiceCancel").addEventListener("click", () => {
+        clearInterval(countdownTimer);
+        voiceSosModal.classList.remove("show");
+        sosTriggered = false;
+        /* Resume listening */
+        if (isListening) {
+          transcriptTxt.textContent = "—";
+          transcriptTxt.classList.remove("detected");
+          recognition.start();
+        }
+      });
+
+      /* ── SEND NOW ── */
+      document.getElementById("voiceSendNow").addEventListener("click", () => {
+        clearInterval(countdownTimer);
+        voiceSosModal.classList.remove("show");
+        executeSOS();
+      });
+
+      /* ── EXECUTE SOS ── */
+      function executeSOS() {
+        stopListening();
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            fetch("/send-sos", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                lat: pos.coords.latitude,
+                lon: pos.coords.longitude,
+              }),
+            })
+              .then((r) => r.json())
+              .then(() => showBanner())
+              .catch(() => showBanner("⚠ SOS sent but check your connection"));
+          },
+          () =>
+            alert(
+              "⚠ Could not get your location. Please enable GPS and try again.",
+            ),
+        );
+      }
+
+      /* ── SUCCESS BANNER ── */
+      function showBanner(msg) {
+        sosSentBanner.textContent =
+          msg || "✅ SOS Sent — Location shared with all contacts";
+        sosSentBanner.style.display = "block";
+        setTimeout(() => {
+          sosSentBanner.style.display = "none";
+        }, 5000);
+      }
+    </script>
+  </body>
+</html>

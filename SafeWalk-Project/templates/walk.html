@@ -1,0 +1,1274 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SafeWalk — Live Map</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='style.css') }}"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"
+    />
+
+    <style>
+      /* ── PAGE LAYOUT ── */
+      .walk-wrapper {
+        display: flex;
+        flex-direction: column;
+        gap: 0;
+        max-width: 100%;
+      }
+
+      /* ── TOP CONTROLS BAR ── */
+      .walk-controls {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 12px;
+        padding: 12px 24px;
+        margin: 14px auto 0;
+        width: 92%;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(255, 255, 255, 0.07);
+        border-radius: 14px;
+      }
+
+      /* Risk mode toggle */
+      .risk-mode-group {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .risk-label {
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+        color: var(--text-muted);
+      }
+
+      .toggle-wrap {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .toggle-wrap span {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--text-muted);
+        transition: color 0.3s;
+      }
+
+      .toggle-wrap .active-day {
+        color: var(--neon, #00ff9d);
+      }
+      .toggle-wrap .active-night {
+        color: #a78bfa;
+      }
+
+      .night-switch {
+        position: relative;
+        width: 52px;
+        height: 26px;
+        cursor: pointer;
+        flex-shrink: 0;
+      }
+
+      .night-switch input {
+        display: none;
+      }
+
+      .night-switch .track {
+        position: absolute;
+        inset: 0;
+        border-radius: 26px;
+        background: rgba(0, 255, 157, 0.15);
+        border: 1px solid rgba(0, 255, 157, 0.3);
+        transition: all 0.35s;
+      }
+
+      .night-switch input:checked + .track {
+        background: rgba(139, 92, 246, 0.2);
+        border-color: rgba(139, 92, 246, 0.5);
+      }
+
+      .night-switch .knob {
+        position: absolute;
+        top: 3px;
+        left: 3px;
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        background: #00ff9d;
+        font-size: 11px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition:
+          transform 0.35s cubic-bezier(0.4, 0, 0.2, 1),
+          background 0.35s;
+        pointer-events: none;
+      }
+
+      .night-switch input:checked ~ .knob {
+        transform: translateX(26px);
+        background: #a78bfa;
+      }
+
+      .multiplier-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 4px 14px;
+        border-radius: 20px;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.8px;
+        border: 1px solid rgba(0, 255, 157, 0.3);
+        background: rgba(0, 255, 157, 0.08);
+        color: #00ff9d;
+        transition: all 0.35s;
+        white-space: nowrap;
+      }
+
+      .multiplier-badge.night-mode {
+        border-color: rgba(139, 92, 246, 0.4);
+        background: rgba(139, 92, 246, 0.1);
+        color: #c4b5fd;
+      }
+
+      /* GPS status */
+      .gps-status {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--text-muted);
+      }
+
+      .gps-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--text-muted);
+        transition: background 0.3s;
+      }
+
+      .gps-dot.active {
+        background: #00ff9d;
+        animation: gpsBlink 1.5s ease-in-out infinite;
+      }
+      .gps-dot.danger {
+        background: #ff3b5c;
+      }
+
+      @keyframes gpsBlink {
+        0%,
+        100% {
+          opacity: 1;
+          box-shadow: 0 0 0 0 rgba(0, 255, 157, 0.5);
+        }
+        50% {
+          opacity: 0.7;
+          box-shadow: 0 0 0 6px rgba(0, 255, 157, 0);
+        }
+      }
+
+      /* ── MAP ── */
+      #map {
+        width: 92%;
+        height: 500px;
+        margin: 14px auto 0;
+        border-radius: 14px;
+        border: 1px solid rgba(0, 255, 157, 0.2);
+        box-shadow:
+          0 20px 60px rgba(0, 0, 0, 0.5),
+          0 0 40px rgba(0, 255, 157, 0.06);
+        display: block;
+        overflow: hidden;
+      }
+
+      /* ── ZONE STATUS BAR ── */
+      .zone-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+        width: 92%;
+        margin: 14px auto 0;
+        padding: 14px 20px;
+        border-radius: 12px;
+        background: rgba(0, 255, 157, 0.06);
+        border: 1px solid rgba(0, 255, 157, 0.2);
+        transition: all 0.4s;
+      }
+
+      .zone-bar.danger-zone {
+        background: rgba(255, 59, 92, 0.1);
+        border-color: rgba(255, 59, 92, 0.35);
+        animation: dangerFlash 1.8s ease-in-out infinite;
+      }
+
+      .zone-bar.night-danger {
+        background: rgba(124, 58, 237, 0.15);
+        border-color: rgba(124, 58, 237, 0.4);
+        animation: dangerFlash 1.8s ease-in-out infinite;
+      }
+
+      @keyframes dangerFlash {
+        0%,
+        100% {
+          box-shadow: none;
+        }
+        50% {
+          box-shadow: 0 0 20px rgba(255, 59, 92, 0.3);
+        }
+      }
+
+      .zone-status-text {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 14px;
+        font-weight: 600;
+        color: #00ff9d;
+        flex: 1;
+      }
+
+      .zone-bar.danger-zone .zone-status-text {
+        color: #ff7a8a;
+      }
+      .zone-bar.night-danger .zone-status-text {
+        color: #c4b5fd;
+      }
+
+      /* ── SOS + STOP BUTTONS ── */
+      .sos-container {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        flex-wrap: wrap;
+      }
+
+      .sos-btn {
+        background: linear-gradient(135deg, #ff1744, #d50000);
+        color: white;
+        border: none;
+        padding: 11px 24px;
+        font-size: 14px;
+        font-weight: 700;
+        letter-spacing: 1px;
+        border-radius: 50px;
+        cursor: pointer;
+        animation: sosPulse 2s infinite;
+        box-shadow: 0 0 24px rgba(255, 23, 68, 0.5);
+        transition: transform 0.15s;
+        white-space: nowrap;
+      }
+
+      .sos-btn:hover {
+        transform: scale(1.06);
+      }
+
+      @keyframes sosPulse {
+        0%,
+        100% {
+          box-shadow: 0 0 24px rgba(255, 23, 68, 0.4);
+        }
+        50% {
+          box-shadow: 0 0 44px rgba(255, 23, 68, 0.75);
+        }
+      }
+
+      .stop-btn {
+        background: rgba(255, 255, 255, 0.06);
+        color: var(--text-dim, #9ca3af);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        padding: 10px 20px;
+        font-size: 13px;
+        font-weight: 600;
+        border-radius: 50px;
+        cursor: pointer;
+        transition: all 0.3s;
+      }
+
+      .stop-btn:hover {
+        background: rgba(255, 255, 255, 0.1);
+        color: white;
+      }
+
+      /* ── MAP LEGEND ── */
+      .map-legend {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        flex-wrap: wrap;
+        width: 92%;
+        margin: 12px auto 0;
+        padding: 10px 18px;
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid rgba(255, 255, 255, 0.06);
+        border-radius: 10px;
+      }
+
+      .legend-label {
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+        color: var(--text-muted, #6b7280);
+        margin-right: 4px;
+      }
+
+      .legend-item {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        font-size: 12.5px;
+        font-weight: 500;
+        color: var(--text-dim, #9ca3af);
+      }
+
+      .legend-dot {
+        width: 11px;
+        height: 11px;
+        border-radius: 50%;
+        flex-shrink: 0;
+      }
+
+      .legend-dot.red {
+        background: #ff3b5c;
+      }
+      .legend-dot.orange {
+        background: #fb923c;
+      }
+      .legend-dot.green {
+        background: #00ff9d;
+      }
+      .legend-dot.yellow {
+        background: #facc15;
+      }
+      .legend-dot.purple {
+        background: #a78bfa;
+      }
+
+      /* ── NEAREST SAFE PLACES ── */
+      .safe-panel {
+        width: 92%;
+        margin: 18px auto 0;
+        background: rgba(6, 13, 26, 0.8);
+        border: 1px solid rgba(0, 255, 157, 0.18);
+        border-radius: 14px;
+        padding: 20px 22px;
+        backdrop-filter: blur(12px);
+      }
+
+      .safe-panel-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 16px;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .safe-panel-title {
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: #00ff9d;
+      }
+
+      .safe-panel-refresh {
+        background: none;
+        border: 1px solid rgba(0, 255, 157, 0.25);
+        color: #00ff9d;
+        font-size: 12px;
+        font-weight: 600;
+        padding: 4px 12px;
+        border-radius: 20px;
+        cursor: pointer;
+        transition: all 0.25s;
+      }
+
+      .safe-panel-refresh:hover {
+        background: rgba(0, 255, 157, 0.1);
+      }
+
+      .safe-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .safe-item {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 11px 14px;
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid rgba(255, 255, 255, 0.06);
+        border-radius: 10px;
+        text-decoration: none;
+        transition: all 0.25s;
+        cursor: pointer;
+      }
+
+      .safe-item:hover {
+        background: rgba(0, 255, 157, 0.05);
+        border-color: rgba(0, 255, 157, 0.18);
+        transform: translateX(4px);
+      }
+
+      .safe-item-icon {
+        width: 36px;
+        height: 36px;
+        border-radius: 9px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 16px;
+        flex-shrink: 0;
+      }
+
+      .safe-item-icon.police {
+        background: rgba(59, 130, 246, 0.12);
+        border: 1px solid rgba(59, 130, 246, 0.25);
+      }
+      .safe-item-icon.hospital {
+        background: rgba(239, 68, 68, 0.12);
+        border: 1px solid rgba(239, 68, 68, 0.25);
+      }
+      .safe-item-icon.fire {
+        background: rgba(249, 115, 22, 0.12);
+        border: 1px solid rgba(249, 115, 22, 0.25);
+      }
+      .safe-item-icon.pharmacy {
+        background: rgba(52, 211, 153, 0.12);
+        border: 1px solid rgba(52, 211, 153, 0.25);
+      }
+      .safe-item-icon.school {
+        background: rgba(234, 179, 8, 0.12);
+        border: 1px solid rgba(234, 179, 8, 0.25);
+      }
+
+      .safe-item-info {
+        flex: 1;
+        min-width: 0;
+      }
+
+      .safe-item-name {
+        font-size: 13.5px;
+        font-weight: 600;
+        color: #e8eaf0;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .safe-item-type {
+        font-size: 11.5px;
+        color: #6b7280;
+        margin-top: 2px;
+        text-transform: capitalize;
+      }
+
+      .safe-item-dist {
+        font-size: 13px;
+        font-weight: 700;
+        white-space: nowrap;
+        flex-shrink: 0;
+        color: #00ff9d;
+      }
+
+      .safe-item-dist.mid {
+        color: #fb923c;
+      }
+      .safe-item-dist.far {
+        color: #f87171;
+      }
+
+      .safe-loading {
+        text-align: center;
+        color: #6b7280;
+        font-size: 13px;
+        padding: 18px 0;
+      }
+
+      .safe-spin {
+        display: inline-block;
+        width: 16px;
+        height: 16px;
+        border: 2px solid rgba(0, 255, 157, 0.2);
+        border-top-color: #00ff9d;
+        border-radius: 50%;
+        animation: spin 0.8s linear infinite;
+        vertical-align: middle;
+        margin-right: 8px;
+      }
+
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      /* ── REPORT BUTTON ── */
+      .report-btn {
+        background: rgba(250, 204, 21, 0.1);
+        color: #fde047;
+        border: 1px solid rgba(250, 204, 21, 0.3);
+        padding: 10px 20px;
+        font-size: 13px;
+        font-weight: 700;
+        border-radius: 50px;
+        cursor: pointer;
+        transition: all 0.3s;
+        white-space: nowrap;
+        letter-spacing: 0.4px;
+      }
+      .report-btn:hover {
+        background: rgba(250, 204, 21, 0.2);
+        border-color: rgba(250, 204, 21, 0.55);
+        color: #fef08a;
+        transform: scale(1.04);
+      }
+
+      /* ── REPORT MODAL ── */
+      #reportModal .modal-content {
+        border-color: rgba(250, 204, 21, 0.35);
+        box-shadow: 0 0 60px rgba(250, 204, 21, 0.1);
+        max-width: 420px;
+        padding: 38px 40px;
+      }
+      .report-title {
+        font-size: 16px;
+        font-weight: 700;
+        color: #fde047;
+        margin-bottom: 6px;
+      }
+      .report-sub {
+        font-size: 13px;
+        color: #6b7280;
+        margin-bottom: 20px;
+        line-height: 1.5;
+      }
+      .report-types {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-bottom: 16px;
+      }
+      .rtype-btn {
+        padding: 12px 8px;
+        border-radius: 10px;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        background: rgba(255, 255, 255, 0.04);
+        color: #9ca3af;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.25s;
+        text-align: center;
+        line-height: 1.4;
+      }
+      .rtype-btn:hover,
+      .rtype-btn.sel {
+        border-color: rgba(250, 204, 21, 0.4);
+        background: rgba(250, 204, 21, 0.1);
+        color: #fde047;
+      }
+      .report-loc {
+        font-size: 12px;
+        color: #6b7280;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(255, 255, 255, 0.07);
+        border-radius: 8px;
+        padding: 10px 14px;
+        margin-bottom: 16px;
+        font-family: monospace;
+      }
+      .report-submit {
+        width: 100%;
+        padding: 13px;
+        background: #fbbf24;
+        color: #020916;
+        border: none;
+        border-radius: 10px;
+        font-weight: 700;
+        font-size: 14px;
+        cursor: pointer;
+        transition: all 0.3s;
+      }
+      .report-submit:hover {
+        background: #f59e0b;
+        transform: translateY(-2px);
+      }
+      .report-submit:disabled {
+        background: rgba(251, 191, 36, 0.3);
+        cursor: not-allowed;
+        transform: none;
+      }
+      .report-cancel {
+        width: 100%;
+        margin-top: 10px;
+        padding: 11px;
+        background: transparent;
+        color: #6b7280;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 10px;
+        font-weight: 600;
+        font-size: 13px;
+        cursor: pointer;
+        transition: all 0.25s;
+      }
+      .report-cancel:hover {
+        background: rgba(255, 255, 255, 0.06);
+        color: #9ca3af;
+      }
+
+      /* Toast */
+      #reportToast {
+        display: none;
+        position: fixed;
+        bottom: 28px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: rgba(250, 204, 21, 0.14);
+        border: 1px solid rgba(250, 204, 21, 0.35);
+        color: #fde047;
+        font-weight: 700;
+        font-size: 14px;
+        padding: 13px 28px;
+        border-radius: 50px;
+        backdrop-filter: blur(12px);
+        z-index: 9998;
+        white-space: nowrap;
+        animation: toastIn 0.4s ease both;
+      }
+      @keyframes toastIn {
+        from {
+          opacity: 0;
+          transform: translateX(-50%) translateY(20px);
+        }
+        to {
+          opacity: 1;
+          transform: translateX(-50%) translateY(0);
+        }
+      }
+
+      /* ── SOS MODAL ── */
+      .modal {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(2, 9, 22, 0.88);
+        backdrop-filter: blur(16px);
+        z-index: 9999;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .modal.show {
+        display: flex;
+      }
+
+      .modal-content {
+        background: rgba(6, 13, 26, 0.98);
+        border: 1px solid rgba(255, 23, 68, 0.4);
+        border-radius: 20px;
+        padding: 48px 52px;
+        text-align: center;
+        max-width: 400px;
+        width: 90%;
+        box-shadow: 0 0 60px rgba(255, 23, 68, 0.2);
+        animation: modalIn 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+      }
+
+      @keyframes modalIn {
+        from {
+          opacity: 0;
+          transform: scale(0.88);
+        }
+        to {
+          opacity: 1;
+          transform: scale(1);
+        }
+      }
+
+      .modal-content p {
+        font-size: 16px;
+        font-weight: 600;
+        color: #e8eaf0;
+        margin-bottom: 8px;
+      }
+
+      #countdown {
+        display: block;
+        font-size: 64px;
+        font-weight: 900;
+        color: #ff3b5c;
+        line-height: 1;
+        margin: 12px 0 28px;
+        text-shadow: 0 0 36px rgba(255, 59, 92, 0.65);
+      }
+
+      .modal-btns {
+        display: flex;
+        gap: 12px;
+        justify-content: center;
+      }
+
+      .modal-btns button {
+        padding: 11px 26px;
+        border-radius: 9px;
+        border: none;
+        font-weight: 700;
+        font-size: 14px;
+        cursor: pointer;
+        transition: all 0.25s;
+      }
+
+      #cancelSOS {
+        background: rgba(255, 255, 255, 0.07);
+        color: #9ca3af;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+      }
+
+      #cancelSOS:hover {
+        background: rgba(255, 255, 255, 0.12);
+        color: white;
+      }
+
+      #sendSOSNow {
+        background: #ff1744;
+        color: white;
+        box-shadow: 0 0 20px rgba(255, 23, 68, 0.4);
+      }
+
+      #sendSOSNow:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 0 32px rgba(255, 23, 68, 0.6);
+      }
+
+      /* Bottom spacing */
+      .walk-bottom {
+        height: 40px;
+      }
+
+      @media (max-width: 768px) {
+        #map {
+          height: 380px;
+          width: 96%;
+        }
+        .walk-controls,
+        .zone-bar,
+        .map-legend,
+        .safe-panel {
+          width: 96%;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="navbar">
+      <h1>SafeWalk</h1>
+      <nav>
+        <a href="/dashboard">← Dashboard</a>
+      </nav>
+    </header>
+
+    <h2 class="page-title">⬢ Live Walking Map</h2>
+
+    <div class="walk-wrapper">
+      <!-- TOP CONTROLS BAR -->
+      <div class="walk-controls">
+        <div class="risk-mode-group">
+          <span class="risk-label">⚡ Risk</span>
+          <div class="toggle-wrap">
+            <span id="dayLabel" class="active-day">☀ Day 1×</span>
+            <label class="night-switch">
+              <input
+                type="checkbox"
+                id="nightToggle"
+                onchange="applyRiskMode()"
+              />
+              <div class="track"></div>
+              <div class="knob" id="knobIcon">☀</div>
+            </label>
+            <span id="nightLabel">🌙 Night 1.8×</span>
+          </div>
+          <div class="multiplier-badge" id="multiplierBadge">✕ 1.0× Day</div>
+        </div>
+
+        <div class="gps-status">
+          <div class="gps-dot" id="gpsDot"></div>
+          <span id="gpsText">Waiting for GPS...</span>
+        </div>
+      </div>
+
+      <!-- MAP -->
+      <div id="map"></div>
+
+      <!-- LEGEND -->
+      <div class="map-legend">
+        <span class="legend-label">Map Key</span>
+        <div class="legend-item">
+          <div class="legend-dot red"></div>
+          High Risk
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot orange"></div>
+          Moderate Risk
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot green"></div>
+          Safe Zone
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot yellow"></div>
+          Caution
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot purple"></div>
+          User Reported
+        </div>
+      </div>
+
+      <!-- ZONE STATUS + SOS -->
+      <div class="zone-bar" id="zoneBar">
+        <div class="zone-status-text">
+          <span id="zoneIcon">📍</span>
+          <span id="zoneText">Detecting your location...</span>
+        </div>
+        <div class="sos-container">
+          <button class="sos-btn" id="sosBtn">🚨 SOS</button>
+          <button class="report-btn" onclick="openReportModal()">
+            ⚠ Report Danger
+          </button>
+          <button class="stop-btn" id="stopBtn" style="display: none">
+            🛑 Stop
+          </button>
+        </div>
+      </div>
+
+      <!-- NEAREST SAFE PLACES -->
+      <div class="safe-panel">
+        <div class="safe-panel-header">
+          <span class="safe-panel-title">🛡 Nearest Safe Locations</span>
+          <button class="safe-panel-refresh" onclick="loadSafePlaces()">
+            ↻ Refresh
+          </button>
+        </div>
+        <div class="safe-list" id="safeList">
+          <div class="safe-loading">
+            <span class="safe-spin"></span>Waiting for GPS location...
+          </div>
+        </div>
+      </div>
+
+      <div class="walk-bottom"></div>
+    </div>
+
+    <!-- SOS MODAL -->
+    <div class="modal" id="sosModal">
+      <div class="modal-content">
+        <p>🚨 Sending SOS Alert in</p>
+        <span id="countdown">5</span>
+        <div class="modal-btns">
+          <button id="cancelSOS">✕ Cancel</button>
+          <button id="sendSOSNow">Send Now</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- REPORT DANGER MODAL -->
+    <div class="modal" id="reportModal">
+      <div class="modal-content">
+        <p class="report-title">⚠ Report Unsafe Area</p>
+        <p class="report-sub">
+          Select the type of danger at your current location. It will be pinned
+          on the map for all SafeWalk users.
+        </p>
+
+        <div class="report-types">
+          <button
+            class="rtype-btn"
+            data-type="theft"
+            onclick="selectType(this)"
+          >
+            🔴 Theft / Robbery
+          </button>
+          <button
+            class="rtype-btn"
+            data-type="harassment"
+            onclick="selectType(this)"
+          >
+            😡 Harassment
+          </button>
+          <button
+            class="rtype-btn"
+            data-type="accident"
+            onclick="selectType(this)"
+          >
+            💥 Accident
+          </button>
+          <button
+            class="rtype-btn"
+            data-type="suspicious"
+            onclick="selectType(this)"
+          >
+            👁 Suspicious Activity
+          </button>
+          <button
+            class="rtype-btn"
+            data-type="flood"
+            onclick="selectType(this)"
+          >
+            🌊 Waterlogging / Flood
+          </button>
+          <button
+            class="rtype-btn"
+            data-type="other"
+            onclick="selectType(this)"
+          >
+            ⚠ Other Danger
+          </button>
+        </div>
+
+        <div class="report-loc" id="reportLocText">
+          📍 Getting your location...
+        </div>
+
+        <button
+          class="report-submit"
+          id="reportSubmitBtn"
+          onclick="submitReport()"
+          disabled
+        >
+          📌 Pin This Danger
+        </button>
+        <button class="report-cancel" onclick="closeReportModal()">
+          Cancel
+        </button>
+      </div>
+    </div>
+
+    <!-- SUCCESS TOAST -->
+    <div id="reportToast">✅ Danger reported — pinned on map!</div>
+
+    <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+
+    <script>
+      /* Risk multiplier — read by script.js */
+      window.riskMultiplier = 1.0;
+      window.isNightMode = false;
+
+      function applyRiskMode() {
+        const night = document.getElementById("nightToggle").checked;
+        window.isNightMode = night;
+        window.riskMultiplier = night ? 1.8 : 1.0;
+
+        const badge = document.getElementById("multiplierBadge");
+        const knob = document.getElementById("knobIcon");
+        const dayLbl = document.getElementById("dayLabel");
+        const ngtLbl = document.getElementById("nightLabel");
+
+        if (night) {
+          badge.textContent = "✕ 1.8× Night";
+          badge.classList.add("night-mode");
+          knob.textContent = "🌙";
+          dayLbl.classList.remove("active-day");
+          ngtLbl.classList.add("active-night");
+        } else {
+          badge.textContent = "✕ 1.0× Day";
+          badge.classList.remove("night-mode");
+          knob.textContent = "☀";
+          dayLbl.classList.add("active-day");
+          ngtLbl.classList.remove("active-night");
+        }
+
+        if (typeof window.recheckZone === "function") window.recheckZone();
+      }
+
+      /* Auto-detect time */
+      (function () {
+        const h = new Date().getHours();
+        if (h >= 20 || h < 6) {
+          document.getElementById("nightToggle").checked = true;
+          applyRiskMode();
+        }
+      })();
+
+      /* ─────────────────────────────────────
+         REPORT DANGER SYSTEM
+      ───────────────────────────────────── */
+      let selectedType = null;
+      let reportLat = null;
+      let reportLon = null;
+
+      function openReportModal() {
+        /* Reset state */
+        selectedType = null;
+        document
+          .querySelectorAll(".rtype-btn")
+          .forEach((b) => b.classList.remove("sel"));
+        document.getElementById("reportSubmitBtn").disabled = true;
+
+        /* Get current GPS position */
+        if (window._lastLat !== undefined) {
+          reportLat = window._lastLat;
+          reportLon = window._lastLon;
+          document.getElementById("reportLocText").textContent =
+            "📍 " + reportLat.toFixed(5) + ", " + reportLon.toFixed(5);
+        } else {
+          document.getElementById("reportLocText").textContent =
+            "📍 Fetching GPS...";
+          navigator.geolocation.getCurrentPosition((pos) => {
+            reportLat = pos.coords.latitude;
+            reportLon = pos.coords.longitude;
+            document.getElementById("reportLocText").textContent =
+              "📍 " + reportLat.toFixed(5) + ", " + reportLon.toFixed(5);
+          });
+        }
+
+        document.getElementById("reportModal").classList.add("show");
+      }
+
+      function closeReportModal() {
+        document.getElementById("reportModal").classList.remove("show");
+      }
+
+      function selectType(btn) {
+        document
+          .querySelectorAll(".rtype-btn")
+          .forEach((b) => b.classList.remove("sel"));
+        btn.classList.add("sel");
+        selectedType = btn.dataset.type;
+        document.getElementById("reportSubmitBtn").disabled = !reportLat;
+      }
+
+      function submitReport() {
+        if (!selectedType || !reportLat) return;
+
+        const btn = document.getElementById("reportSubmitBtn");
+        btn.disabled = true;
+        btn.textContent = "Reporting...";
+
+        fetch("/report-danger", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            lat: reportLat,
+            lon: reportLon,
+            type: selectedType,
+          }),
+        })
+          .then((r) => r.json())
+          .then(() => {
+            closeReportModal();
+            btn.textContent = "📌 Pin This Danger";
+
+            /* Add purple pin immediately on map without page reload */
+            const TYPE_LABELS = {
+              theft: "🔴 Theft / Robbery",
+              harassment: "😡 Harassment",
+              accident: "💥 Accident",
+              suspicious: "👁 Suspicious Activity",
+              flood: "🌊 Waterlogging / Flood",
+              other: "⚠ Danger Reported",
+            };
+
+            if (typeof map !== "undefined") {
+              L.circle([reportLat, reportLon], {
+                radius: 120,
+                color: "#a78bfa",
+                fillColor: "#a78bfa",
+                fillOpacity: 0.45,
+                stroke: false,
+              })
+                .addTo(map)
+                .bindPopup(
+                  `<b>👤 User Reported</b><br>${TYPE_LABELS[selectedType] || selectedType}`,
+                )
+                .openPopup();
+            }
+
+            /* Show success toast */
+            const toast = document.getElementById("reportToast");
+            toast.style.display = "block";
+            setTimeout(() => {
+              toast.style.display = "none";
+            }, 4000);
+          })
+          .catch(() => {
+            btn.disabled = false;
+            btn.textContent = "📌 Pin This Danger";
+            alert("⚠ Could not submit report. Check your connection.");
+          });
+      }
+
+      /* ── NEAREST SAFE PLACES ── */
+      const SAFE_TYPES = [
+        {
+          tag: "amenity",
+          val: "police",
+          icon: "👮",
+          cls: "police",
+          label: "Police Station",
+        },
+        {
+          tag: "amenity",
+          val: "hospital",
+          icon: "🏥",
+          cls: "hospital",
+          label: "Hospital",
+        },
+        {
+          tag: "amenity",
+          val: "fire_station",
+          icon: "🚒",
+          cls: "fire",
+          label: "Fire Station",
+        },
+        {
+          tag: "amenity",
+          val: "pharmacy",
+          icon: "💊",
+          cls: "pharmacy",
+          label: "Pharmacy",
+        },
+        {
+          tag: "amenity",
+          val: "school",
+          icon: "🏫",
+          cls: "school",
+          label: "School",
+        },
+        {
+          tag: "amenity",
+          val: "college",
+          icon: "🎓",
+          cls: "school",
+          label: "College",
+        },
+      ];
+
+      window.onLocationUpdate = function (lat, lon) {
+        window._safeLat = lat;
+        window._safeLon = lon;
+        /* Load safe places only on first fix */
+        if (!window._safePlacesLoaded) {
+          window._safePlacesLoaded = true;
+          loadSafePlaces();
+        }
+        /* Update GPS badge */
+        document.getElementById("gpsDot").className = "gps-dot active";
+        document.getElementById("gpsText").textContent =
+          lat.toFixed(4) + "°, " + lon.toFixed(4) + "°";
+      };
+
+      function loadSafePlaces() {
+        const lat = window._safeLat;
+        const lon = window._safeLon;
+        if (!lat) return;
+
+        document.getElementById("safeList").innerHTML =
+          '<div class="safe-loading"><span class="safe-spin"></span>Searching nearby...</div>';
+
+        const query = `[out:json][timeout:20];(
+          node["amenity"="police"](around:5000,${lat},${lon});
+          node["amenity"="hospital"](around:5000,${lat},${lon});
+          node["amenity"="fire_station"](around:5000,${lat},${lon});
+          node["amenity"="pharmacy"](around:5000,${lat},${lon});
+          node["amenity"="school"](around:5000,${lat},${lon});
+          node["amenity"="college"](around:5000,${lat},${lon});
+        );out body;`;
+
+        fetch("https://overpass-api.de/api/interpreter", {
+          method: "POST",
+          body: query,
+        })
+          .then((r) => r.json())
+          .then((data) => renderSafePlaces(data.elements || [], lat, lon))
+          .catch(() => {
+            document.getElementById("safeList").innerHTML =
+              '<div class="safe-loading">⚠ Could not load. Check connection.</div>';
+          });
+      }
+
+      function haversine(lat1, lon1, lat2, lon2) {
+        const R = 6371,
+          d2r = Math.PI / 180;
+        const dLat = (lat2 - lat1) * d2r,
+          dLon = (lon2 - lon1) * d2r;
+        const a =
+          Math.sin(dLat / 2) ** 2 +
+          Math.cos(lat1 * d2r) * Math.cos(lat2 * d2r) * Math.sin(dLon / 2) ** 2;
+        return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      }
+
+      function renderSafePlaces(elements, uLat, uLon) {
+        const list = document.getElementById("safeList");
+        if (!elements.length) {
+          list.innerHTML =
+            '<div class="safe-loading">No safe places found within 5 km.</div>';
+          return;
+        }
+
+        const places = elements
+          .filter((e) => e.lat && e.lon)
+          .map((e) => {
+            const amenity = e.tags?.amenity || "";
+            const t = SAFE_TYPES.find((x) => x.val === amenity) || {
+              icon: "🛡",
+              cls: "",
+              label: amenity,
+            };
+            const dist = haversine(uLat, uLon, e.lat, e.lon);
+            return {
+              name: e.tags?.name || t.label,
+              dist,
+              icon: t.icon,
+              cls: t.cls,
+              label: t.label,
+              lat: e.lat,
+              lon: e.lon,
+            };
+          })
+          .sort((a, b) => a.dist - b.dist)
+          .slice(0, 7);
+
+        list.innerHTML = places
+          .map((p) => {
+            const dStr =
+              p.dist < 1
+                ? (p.dist * 1000).toFixed(0) + " m"
+                : p.dist.toFixed(2) + " km";
+            const dCls = p.dist > 3 ? "far" : p.dist > 1.5 ? "mid" : "";
+            const maps = `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}`;
+            return `<a class="safe-item" href="${maps}" target="_blank" rel="noopener">
+            <div class="safe-item-icon ${p.cls}">${p.icon}</div>
+            <div class="safe-item-info">
+              <div class="safe-item-name" title="${p.name}">${p.name}</div>
+              <div class="safe-item-type">${p.label}</div>
+            </div>
+            <div class="safe-item-dist ${dCls}">${dStr}</div>
+          </a>`;
+          })
+          .join("");
+      }
+    </script>
+  </body>
+</html>

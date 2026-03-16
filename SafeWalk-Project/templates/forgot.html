@@ -1,0 +1,555 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SafeWalk — Reset Password</title>
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='style.css') }}"
+    />
+    <style>
+      .fp-step {
+        display: none;
+      }
+      .fp-step.active {
+        display: block;
+      }
+
+      .step-indicator {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        margin-bottom: 24px;
+      }
+
+      .step-dot {
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 12px;
+        font-weight: 700;
+        border: 2px solid rgba(255, 255, 255, 0.15);
+        color: #6b7280;
+        transition: all 0.35s;
+      }
+
+      .step-dot.done {
+        background: #00ff9d;
+        border-color: #00ff9d;
+        color: #020916;
+      }
+      .step-dot.active {
+        border-color: #facc15;
+        color: #facc15;
+      }
+
+      .step-line {
+        flex: 1;
+        height: 1px;
+        max-width: 40px;
+        background: rgba(255, 255, 255, 0.12);
+        transition: background 0.35s;
+      }
+
+      .step-line.done {
+        background: #00ff9d;
+      }
+
+      /* OTP boxes */
+      .otp-boxes {
+        display: flex;
+        gap: 10px;
+        justify-content: center;
+        margin: 20px 0;
+      }
+
+      .otp-box {
+        width: 48px;
+        height: 54px;
+        border-radius: 10px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        background: rgba(255, 255, 255, 0.06);
+        color: white;
+        font-size: 22px;
+        font-weight: 700;
+        text-align: center;
+        outline: none;
+        transition: all 0.25s;
+        caret-color: #facc15;
+      }
+
+      .otp-box:focus {
+        border-color: rgba(250, 204, 21, 0.5);
+        background: rgba(250, 204, 21, 0.06);
+        box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.08);
+      }
+
+      .otp-hint {
+        font-size: 13px;
+        color: #6b7280;
+        text-align: center;
+        margin-bottom: 6px;
+        line-height: 1.5;
+      }
+      .otp-phone {
+        font-size: 14px;
+        font-weight: 600;
+        color: #facc15;
+        text-align: center;
+        margin-bottom: 18px;
+        font-family: monospace;
+      }
+
+      .resend-link {
+        font-size: 13px;
+        color: #6b7280;
+        text-align: center;
+        margin-top: 14px;
+        display: block;
+      }
+      .resend-link a {
+        color: #00ff9d;
+        font-weight: 600;
+        text-decoration: none;
+        cursor: pointer;
+      }
+      #fpResendTimer {
+        color: #facc15;
+        font-weight: 600;
+      }
+
+      .sending-spinner {
+        display: inline-block;
+        width: 14px;
+        height: 14px;
+        border: 2px solid rgba(0, 255, 157, 0.2);
+        border-top-color: #00ff9d;
+        border-radius: 50%;
+        animation: spin 0.7s linear infinite;
+        vertical-align: middle;
+        margin-right: 6px;
+      }
+
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      .success-block {
+        text-align: center;
+        padding: 20px 0;
+      }
+
+      .success-icon {
+        font-size: 52px;
+        display: block;
+        margin-bottom: 14px;
+      }
+
+      .success-block h3 {
+        font-size: 18px;
+        font-weight: 700;
+        color: #00ff9d;
+        margin-bottom: 8px;
+      }
+
+      .success-block p {
+        font-size: 14px;
+        color: #6b7280;
+        margin-bottom: 24px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="login-header">
+      <div class="walking-icon" style="animation: none">🔑</div>
+      <h1 class="app-title">SafeWalk</h1>
+      <p class="tagline">Reset Your Password</p>
+    </div>
+
+    <div class="form-container">
+      <h2>Forgot Password</h2>
+
+      <!-- Step indicator -->
+      <div class="step-indicator">
+        <div class="step-dot active" id="fpDot1">1</div>
+        <div class="step-line" id="fpLine1"></div>
+        <div class="step-dot" id="fpDot2">2</div>
+        <div class="step-line" id="fpLine2"></div>
+        <div class="step-dot" id="fpDot3">✓</div>
+      </div>
+
+      <!-- ── STEP 1: ENTER USERNAME ── -->
+      <div class="fp-step active" id="fpStep1">
+        <p
+          style="
+            font-size: 13.5px;
+            color: #6b7280;
+            text-align: center;
+            margin-bottom: 20px;
+            line-height: 1.6;
+          "
+        >
+          Enter your username. We'll send an OTP to the mobile number registered
+          with your account.
+        </p>
+        <div class="input-group">
+          <span class="icon">👤</span>
+          <input
+            type="text"
+            id="fp_username"
+            placeholder="Your Username"
+            required
+            autocomplete="username"
+          />
+        </div>
+        <div
+          id="step1Err"
+          class="error-msg"
+          style="display: none; margin-top: 12px"
+        ></div>
+        <button
+          onclick="sendForgotOTP()"
+          id="fpSendBtn"
+          style="margin-top: 8px"
+        >
+          📱 Send OTP →
+        </button>
+        <p style="margin-top: 16px; text-align: center">
+          <a
+            href="/login"
+            style="color: #6b7280; font-size: 13px; text-decoration: none"
+            >← Back to Login</a
+          >
+        </p>
+      </div>
+
+      <!-- ── STEP 2: ENTER OTP ── -->
+      <div class="fp-step" id="fpStep2">
+        <p class="otp-hint">
+          Enter the 6-digit OTP sent to your registered phone number
+        </p>
+        <p class="otp-phone" id="fpPhoneDisplay">+91XXXXXXXXXX</p>
+
+        <div class="otp-boxes">
+          <input class="otp-box" id="fp1" maxlength="1" inputmode="numeric" />
+          <input class="otp-box" id="fp2" maxlength="1" inputmode="numeric" />
+          <input class="otp-box" id="fp3" maxlength="1" inputmode="numeric" />
+          <input class="otp-box" id="fp4" maxlength="1" inputmode="numeric" />
+          <input class="otp-box" id="fp5" maxlength="1" inputmode="numeric" />
+          <input class="otp-box" id="fp6" maxlength="1" inputmode="numeric" />
+        </div>
+
+        <div
+          id="step2Err"
+          class="error-msg"
+          style="display: none; margin-bottom: 12px"
+        ></div>
+
+        <button onclick="verifyForgotOTP()" id="fpVerifyBtn">
+          ✅ Verify OTP →
+        </button>
+
+        <span class="resend-link">
+          Didn't receive it?
+          <a id="fpResendLink" onclick="resendForgotOTP()" style="display: none"
+            >Resend OTP</a
+          >
+          <span id="fpResendTimer"></span>
+        </span>
+
+        <p style="margin-top: 12px; text-align: center">
+          <a
+            onclick="backToFpStep1()"
+            style="color: #6b7280; font-size: 13px; cursor: pointer"
+            >← Change Username</a
+          >
+        </p>
+      </div>
+
+      <!-- ── STEP 3: NEW PASSWORD ── -->
+      <div class="fp-step" id="fpStep3">
+        <p
+          style="
+            font-size: 13.5px;
+            color: #6b7280;
+            text-align: center;
+            margin-bottom: 20px;
+            line-height: 1.6;
+          "
+        >
+          OTP verified! Set your new password below.
+        </p>
+        <div class="input-group">
+          <span class="icon">🔒</span>
+          <input
+            type="password"
+            id="newPass"
+            placeholder="New Password"
+            required
+          />
+          <span class="toggle" onclick="toggleFpPass('newPass')">👁</span>
+        </div>
+        <div class="input-group">
+          <span class="icon">🔒</span>
+          <input
+            type="password"
+            id="confirmNewPass"
+            placeholder="Confirm New Password"
+            required
+          />
+          <span class="toggle" onclick="toggleFpPass('confirmNewPass')"
+            >👁</span
+          >
+        </div>
+        <div
+          id="step3Err"
+          class="error-msg"
+          style="display: none; margin-bottom: 12px"
+        ></div>
+        <button onclick="resetPassword()" id="fpResetBtn">
+          🔑 Reset Password →
+        </button>
+      </div>
+
+      <!-- ── STEP 4: SUCCESS ── -->
+      <div class="fp-step" id="fpStep4">
+        <div class="success-block">
+          <span class="success-icon">✅</span>
+          <h3>Password Reset!</h3>
+          <p>
+            Your password has been updated successfully. You can now log in with
+            your new password.
+          </p>
+          <a href="/login">
+            <button>Go to Login →</button>
+          </a>
+        </div>
+      </div>
+
+      <p style="text-align: center">
+        Remembered it? <a href="/login">Login</a>
+      </p>
+    </div>
+
+    <script>
+      function toggleFpPass(id) {
+        const el = document.getElementById(id);
+        el.type = el.type === "password" ? "text" : "password";
+      }
+
+      /* ── OTP BOX AUTO-ADVANCE ── */
+      const fpIds = ["fp1", "fp2", "fp3", "fp4", "fp5", "fp6"];
+      fpIds.forEach((id, i) => {
+        const el = document.getElementById(id);
+        el.addEventListener("input", () => {
+          if (el.value && i < 5) document.getElementById(fpIds[i + 1]).focus();
+        });
+        el.addEventListener("keydown", (e) => {
+          if (e.key === "Backspace" && !el.value && i > 0)
+            document.getElementById(fpIds[i - 1]).focus();
+        });
+      });
+
+      function getFpOTP() {
+        return fpIds.map((id) => document.getElementById(id).value).join("");
+      }
+
+      /* ── RESEND TIMER ── */
+      let fpResendSecs = 0;
+      let fpResendInterval = null;
+
+      function startFpResendTimer(secs) {
+        fpResendSecs = secs;
+        document.getElementById("fpResendLink").style.display = "none";
+        const timer = document.getElementById("fpResendTimer");
+        clearInterval(fpResendInterval);
+        fpResendInterval = setInterval(() => {
+          fpResendSecs--;
+          timer.textContent = " Resend in " + fpResendSecs + "s";
+          if (fpResendSecs <= 0) {
+            clearInterval(fpResendInterval);
+            timer.textContent = "";
+            document.getElementById("fpResendLink").style.display = "inline";
+          }
+        }, 1000);
+      }
+
+      function showErr(el, msg) {
+        el.textContent = "⚠ " + msg;
+        el.style.display = "block";
+      }
+
+      /* ── STEP 1: SEND OTP ── */
+      async function sendForgotOTP() {
+        const username = document.getElementById("fp_username").value.trim();
+        const errDiv = document.getElementById("step1Err");
+        errDiv.style.display = "none";
+
+        if (!username) {
+          showErr(errDiv, "Please enter your username.");
+          return;
+        }
+
+        const btn = document.getElementById("fpSendBtn");
+        btn.innerHTML = '<span class="sending-spinner"></span> Sending OTP...';
+        btn.disabled = true;
+
+        try {
+          const res = await fetch("/send-forgot-otp", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ username }),
+          });
+          const data = await res.json();
+
+          if (data.status === "sent") {
+            /* Show masked phone number */
+            document.getElementById("fpPhoneDisplay").textContent =
+              data.phone_masked || "Your phone";
+            goToFpStep(2);
+            document.getElementById("fp1").focus();
+            startFpResendTimer(60);
+          } else {
+            showErr(
+              errDiv,
+              data.error || "Could not send OTP. Check your username.",
+            );
+          }
+        } catch (e) {
+          showErr(errDiv, "Network error. Try again.");
+        }
+
+        btn.innerHTML = "📱 Send OTP →";
+        btn.disabled = false;
+      }
+
+      /* ── STEP 2: VERIFY OTP ── */
+      async function verifyForgotOTP() {
+        const otp = getFpOTP();
+        const errDiv = document.getElementById("step2Err");
+        errDiv.style.display = "none";
+
+        if (otp.length < 6) {
+          showErr(errDiv, "Enter the complete 6-digit OTP.");
+          return;
+        }
+
+        const btn = document.getElementById("fpVerifyBtn");
+        btn.innerHTML = '<span class="sending-spinner"></span> Verifying...';
+        btn.disabled = true;
+
+        try {
+          const res = await fetch("/verify-forgot-otp", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ otp }),
+          });
+          const data = await res.json();
+
+          if (data.status === "ok") {
+            goToFpStep(3);
+          } else {
+            showErr(errDiv, data.error || "Wrong OTP. Check and try again.");
+            fpIds.forEach((id) => (document.getElementById(id).value = ""));
+            document.getElementById("fp1").focus();
+          }
+        } catch (e) {
+          showErr(errDiv, "Network error. Try again.");
+        }
+
+        btn.innerHTML = "✅ Verify OTP →";
+        btn.disabled = false;
+      }
+
+      /* ── RESEND ── */
+      async function resendForgotOTP() {
+        document.getElementById("fpResendLink").style.display = "none";
+        const res = await fetch("/resend-forgot-otp", { method: "POST" });
+        const data = await res.json();
+        if (data.status === "sent") startFpResendTimer(60);
+      }
+
+      /* ── STEP 3: RESET PASSWORD ── */
+      async function resetPassword() {
+        const newPass = document.getElementById("newPass").value;
+        const confirmPass = document.getElementById("confirmNewPass").value;
+        const errDiv = document.getElementById("step3Err");
+        errDiv.style.display = "none";
+
+        const passPat = /^(?=.*[A-Z])(?=.*[0-9]).{6,}$/;
+        if (!passPat.test(newPass)) {
+          showErr(
+            errDiv,
+            "Password needs 1 uppercase letter, 1 number, min 6 characters.",
+          );
+          return;
+        }
+        if (newPass !== confirmPass) {
+          showErr(errDiv, "Passwords do not match.");
+          return;
+        }
+
+        const btn = document.getElementById("fpResetBtn");
+        btn.innerHTML = '<span class="sending-spinner"></span> Resetting...';
+        btn.disabled = true;
+
+        try {
+          const res = await fetch("/reset-password", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ password: newPass }),
+          });
+          const data = await res.json();
+
+          if (data.status === "ok") {
+            goToFpStep(4);
+          } else {
+            showErr(
+              errDiv,
+              data.error || "Could not reset password. Try again.",
+            );
+          }
+        } catch (e) {
+          showErr(errDiv, "Network error. Try again.");
+        }
+
+        btn.innerHTML = "🔑 Reset Password →";
+        btn.disabled = false;
+      }
+
+      /* ── NAVIGATION ── */
+      function goToFpStep(n) {
+        document
+          .querySelectorAll(".fp-step")
+          .forEach((s) => s.classList.remove("active"));
+        document.getElementById("fpStep" + n).classList.add("active");
+
+        for (let i = 1; i <= 3; i++) {
+          const dot = document.getElementById("fpDot" + i);
+          const line = i < 3 ? document.getElementById("fpLine" + i) : null;
+          dot.classList.remove("active", "done");
+          if (line) line.classList.remove("done");
+
+          if (i < n) {
+            dot.classList.add("done");
+            if (line) line.classList.add("done");
+          } else if (i === n) {
+            dot.classList.add("active");
+          }
+        }
+      }
+
+      function backToFpStep1() {
+        fpIds.forEach((id) => (document.getElementById(id).value = ""));
+        goToFpStep(1);
+      }
+    </script>
+  </body>
+</html>

@@ -1,0 +1,70 @@
+<!doctype html>
+<html>
+  <head>
+    <title>How SafeWalk Works</title>
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='style.css') }}"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"
+    />
+  </head>
+  <body>
+    <header class="navbar">
+      <h1>SafeWalk</h1>
+      <nav>
+        <a href="/dashboard">Dashboard</a>
+        <a href="/walk">Start Walk</a>
+        <a href="/route">Find Route</a>
+        <a href="/history">History</a>
+        <a href="/contacts">Contacts</a>
+        <a href="/how-it-works">How It Works</a>
+        <a href="/logout" class="logout-btn">
+          <i class="fa-solid fa-right-from-bracket"></i>
+        </a>
+      </nav>
+    </header>
+
+    <section class="dashboard">
+      <h2 class="dashboard-title">How SafeWalk Works</h2>
+      <p class="dashboard-sub">Your guide to staying safe on the go.</p>
+
+      <div class="timeline">
+        <div class="timeline-item">
+          <div class="timeline-dot"></div>
+          <div class="timeline-content card">
+            <h3>📍 1. Start a Walk</h3>
+            <p>
+              Share your live location. The app continuously checks your
+              coordinates against known danger zones.
+            </p>
+          </div>
+        </div>
+
+        <div class="timeline-item">
+          <div class="timeline-dot"></div>
+          <div class="timeline-content card">
+            <h3>🚨 2. Danger Alerts</h3>
+            <p>
+              If you enter a risky area (within 400 meters), the dashboard will
+              immediately turn red and alert you.
+            </p>
+          </div>
+        </div>
+
+        <div class="timeline-item">
+          <div class="timeline-dot"></div>
+          <div class="timeline-content card">
+            <h3>🆘 3. SOS Trigger</h3>
+            <p>
+              In an emergency, trigger the SOS. It automatically sends an SMS
+              with your live Google Maps link and calls your trusted contacts.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </body>
+</html>

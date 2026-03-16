@@ -1,0 +1,149 @@
+<!-- <!doctype html>
+<html>
+  <head>
+    <title>Login</title>
+
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='style.css') }}"
+    />
+  </head>
+
+  <body>
+    <div class="login-header">
+      <div class="walking-icon">🚶</div>
+      <h1 class="app-title">SafeWalk</h1>
+      <p class="tagline">Walk Safer. Stay Aware.</p>
+    </div>
+    <div class="form-container">
+      <h2>Login</h2>
+      <form action="/login" method="POST">
+        <div class="input-group">
+          <span class="icon">👤</span>
+          <input type="text" name="username" placeholder="Username" required />
+        </div>
+
+        <div class="input-group">
+          <span class="icon">🔒</span>
+          <input
+            type="password"
+            id="loginPass"
+            name="password"
+            placeholder="Password"
+            required
+          />
+          <span class="toggle" onclick="togglePass()">👁</span>
+        </div>
+
+        <button type="submit">Login</button>
+      </form>
+
+      <p>Don't have account?</p>
+
+      <a href="/register">Register</a>
+    </div>
+    <script>
+      function togglePass() {
+        let pass = document.getElementById("loginPass");
+
+        if (pass.type === "password") {
+          pass.type = "text";
+        } else {
+          pass.type = "password";
+        }
+      }
+    </script>
+    <script>
+      function togglePass() {
+        let pass = document.getElementById("loginPass");
+        pass.type = pass.type === "password" ? "text" : "password";
+      }
+    </script>
+  </body>
+</html> -->
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SafeWalk — Login</title>
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='style.css') }}"
+    />
+  </head>
+  <body>
+    <div class="login-header">
+      <div class="walking-icon">🚶</div>
+      <h1 class="app-title">SafeWalk</h1>
+      <p class="tagline">Walk Safer. Stay Aware.</p>
+    </div>
+
+    <div class="form-container">
+      <h2>Sign In</h2>
+
+      {% if error %}
+      <div class="error-msg">⚠ {{ error }}</div>
+      {% endif %} {% if success %}
+      <div
+        class="error-msg"
+        style="
+          background: rgba(0, 255, 157, 0.1);
+          border-color: rgba(0, 255, 157, 0.3);
+          color: #00ff9d;
+        "
+      >
+        ✅ {{ success }}
+      </div>
+      {% endif %}
+
+      <form action="/login" method="POST">
+        <div class="input-group">
+          <span class="icon">👤</span>
+          <input
+            type="text"
+            name="username"
+            placeholder="Username"
+            required
+            autocomplete="username"
+          />
+        </div>
+        <div class="input-group">
+          <span class="icon">🔒</span>
+          <input
+            type="password"
+            id="loginPass"
+            name="password"
+            placeholder="Password"
+            required
+            autocomplete="current-password"
+          />
+          <span class="toggle" onclick="togglePass()">👁</span>
+        </div>
+        <button type="submit">Login →</button>
+      </form>
+
+      <p style="margin-top: 16px">
+        <a
+          href="/forgot-password"
+          style="
+            color: #facc15;
+            font-weight: 600;
+            text-decoration: none;
+            font-size: 13.5px;
+          "
+        >
+          🔑 Forgot Password?
+        </a>
+      </p>
+      <p>Don't have an account? <a href="/register">Register</a></p>
+    </div>
+
+    <script>
+      function togglePass() {
+        let pass = document.getElementById("loginPass");
+        pass.type = pass.type === "password" ? "text" : "password";
+      }
+    </script>
+  </body>
+</html>

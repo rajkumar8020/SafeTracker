@@ -1,0 +1,134 @@
+/* General Reset */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: 'Segoe UI', Arial, sans-serif;
+}
+
+/* BODY */
+body {
+  background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+  color: white;
+  min-height: 100vh;
+}
+
+/* NAVBAR */
+.navbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px 40px;
+  background: rgba(0,0,0,0.35);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 5px 15px rgba(0,0,0,0.4);
+}
+
+.navbar h1 {
+  color: #00ff9d;
+  letter-spacing: 2px;
+}
+
+.navbar a {
+  color: white;
+  text-decoration: none;
+  margin-left: 20px;
+  font-weight: 500;
+  transition: 0.3s;
+}
+
+.navbar a:hover {
+  color: #00ff9d;
+}
+
+/* MAIN CONTAINER */
+.contacts-container {
+  max-width: 600px;
+  margin: 60px auto;
+  background: rgba(255,255,255,0.05);
+  padding: 40px;
+  border-radius: 12px;
+  backdrop-filter: blur(15px);
+  box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+  text-align: center;
+}
+
+.contacts-container h2 {
+  color: #00ff9d;
+  margin-bottom: 20px;
+  font-size: 32px;
+}
+
+.contacts-container h3 {
+  color: #00ff9d;
+  margin-top: 40px;
+  margin-bottom: 20px;
+  font-size: 24px;
+}
+
+/* FORM STYLING */
+.contact-form {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  margin-bottom: 30px;
+}
+
+.contact-form input {
+  padding: 12px;
+  border-radius: 8px;
+  border: none;
+  background: rgba(255,255,255,0.15);
+  color: white;
+  font-size: 16px;
+}
+
+.contact-form input::placeholder {
+  color: #ccc;
+}
+
+.contact-form button {
+  padding: 12px;
+  border-radius: 8px;
+  border: none;
+  font-weight: bold;
+  cursor: pointer;
+  background: #00ff9d;
+  color: black;
+  font-size: 16px;
+  transition: 0.3s;
+}
+
+.contact-form button:hover {
+  background: #00cc7a;
+  transform: scale(1.05);
+}
+
+/* CONTACTS LIST */
+.contacts-list {
+  list-style: none;
+}
+
+.contacts-list li {
+  display: flex;
+  justify-content: space-between;
+  padding: 12px 20px;
+  margin-bottom: 10px;
+  background: rgba(255,255,255,0.08);
+  border-radius: 8px;
+  box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+  transition: 0.3s;
+}
+
+.contacts-list li:hover {
+  transform: translateY(-3px);
+  background: rgba(255,255,255,0.12);
+}
+
+.contact-name {
+  font-weight: bold;
+}
+
+.contact-phone {
+  color: #ccc;
+}

@@ -1,0 +1,47 @@
+<!doctype html>
+<html>
+  <head>
+    <title>History</title>
+
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='style.css') }}"
+    />
+  </head>
+
+  <body>
+    <header class="navbar">
+      <h1>SafeWalk</h1>
+
+      <nav>
+        <a href="/dashboard">Dashboard</a>
+      </nav>
+    </header>
+
+    <h2 class="page-title">Walk History</h2>
+
+    {% if history %}
+
+    <table class="history-table">
+      <tr>
+        <th>Start Location</th>
+        <th>Destination</th>
+      </tr>
+
+      {% for item in history %}
+
+      <tr>
+        <td>{{ item.start }}</td>
+        <td>{{ item.end }}</td>
+      </tr>
+
+      {% endfor %}
+    </table>
+
+    {% else %}
+
+    <p style="text-align: center">No history available yet.</p>
+
+    {% endif %}
+  </body>
+</html>

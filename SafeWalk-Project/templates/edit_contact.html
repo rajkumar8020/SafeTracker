@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Edit Contact</title>
+
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='contacts.css') }}"
+    />
+
+    <style>
+      .edit-container {
+        width: 350px;
+        margin: 120px auto;
+        background: rgba(255, 255, 255, 0.08);
+        padding: 35px;
+        border-radius: 12px;
+        text-align: center;
+        backdrop-filter: blur(10px);
+      }
+
+      .edit-container input {
+        width: 100%;
+        padding: 10px;
+        margin: 10px 0;
+        border: none;
+        border-radius: 6px;
+      }
+
+      .edit-container button {
+        width: 100%;
+        padding: 10px;
+        background: #00ff9d;
+        border: none;
+        border-radius: 6px;
+        font-weight: bold;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+
+  <body>
+    <header class="navbar">
+      <h1>SafeWalk</h1>
+
+      <nav>
+        <a href="/contacts">Back</a>
+        <a href="/logout">Logout</a>
+      </nav>
+    </header>
+
+    <div class="edit-container">
+      <h2>Edit Contact</h2>
+
+      <form method="POST">
+        <input type="text" name="name" value="{{ contact.name }}" required />
+
+        <input type="text" name="phone" value="{{ contact.phone }}" required />
+
+        <button type="submit">Update Contact</button>
+      </form>
+    </div>
+  </body>
+</html>

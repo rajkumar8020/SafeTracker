@@ -1,0 +1,513 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SafeWalk — Create Account</title>
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='style.css') }}"
+    />
+    <style>
+      /* OTP Step */
+      .otp-step {
+        display: none;
+      }
+      .otp-step.active {
+        display: block;
+      }
+      .reg-step {
+        display: block;
+      }
+      .reg-step.hidden {
+        display: none;
+      }
+
+      .step-indicator {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        margin-bottom: 24px;
+      }
+
+      .step-dot {
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 12px;
+        font-weight: 700;
+        border: 2px solid rgba(255, 255, 255, 0.15);
+        color: var(--text-muted, #6b7280);
+        transition: all 0.35s;
+      }
+
+      .step-dot.done {
+        background: var(--neon, #00ff9d);
+        border-color: var(--neon, #00ff9d);
+        color: #020916;
+      }
+      .step-dot.active {
+        border-color: var(--neon, #00ff9d);
+        color: var(--neon, #00ff9d);
+      }
+
+      .step-line {
+        flex: 1;
+        height: 1px;
+        max-width: 40px;
+        background: rgba(255, 255, 255, 0.12);
+        transition: background 0.35s;
+      }
+
+      .step-line.done {
+        background: var(--neon, #00ff9d);
+      }
+
+      /* OTP boxes */
+      .otp-boxes {
+        display: flex;
+        gap: 10px;
+        justify-content: center;
+        margin: 20px 0;
+      }
+
+      .otp-box {
+        width: 48px;
+        height: 54px;
+        border-radius: 10px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        background: rgba(255, 255, 255, 0.06);
+        color: white;
+        font-size: 22px;
+        font-weight: 700;
+        text-align: center;
+        outline: none;
+        transition: all 0.25s;
+        caret-color: var(--neon, #00ff9d);
+      }
+
+      .otp-box:focus {
+        border-color: rgba(0, 255, 157, 0.5);
+        background: rgba(0, 255, 157, 0.06);
+        box-shadow: 0 0 0 3px rgba(0, 255, 157, 0.08);
+      }
+
+      .otp-hint {
+        font-size: 13px;
+        color: var(--text-muted, #6b7280);
+        text-align: center;
+        margin-bottom: 6px;
+        line-height: 1.5;
+      }
+
+      .otp-phone-display {
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--neon, #00ff9d);
+        text-align: center;
+        margin-bottom: 18px;
+        font-family: monospace;
+        letter-spacing: 1px;
+      }
+
+      .resend-link {
+        font-size: 13px;
+        color: var(--text-muted, #6b7280);
+        text-align: center;
+        margin-top: 14px;
+        display: block;
+      }
+
+      .resend-link a {
+        color: var(--neon, #00ff9d);
+        font-weight: 600;
+        text-decoration: none;
+        cursor: pointer;
+      }
+
+      .resend-link a:hover {
+        text-decoration: underline;
+      }
+
+      #resendTimer {
+        color: #facc15;
+        font-weight: 600;
+      }
+
+      .sending-spinner {
+        display: inline-block;
+        width: 14px;
+        height: 14px;
+        border: 2px solid rgba(0, 255, 157, 0.2);
+        border-top-color: var(--neon, #00ff9d);
+        border-radius: 50%;
+        animation: spin 0.7s linear infinite;
+        vertical-align: middle;
+        margin-right: 6px;
+      }
+
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="login-header">
+      <div class="walking-icon">🛡</div>
+      <h1 class="app-title">SafeWalk</h1>
+      <p class="tagline">Create Your Safe Account</p>
+    </div>
+
+    <div class="form-container">
+      <h2>Register</h2>
+
+      <!-- Step indicator -->
+      <div class="step-indicator">
+        <div class="step-dot active" id="dot1">1</div>
+        <div class="step-line" id="line1"></div>
+        <div class="step-dot" id="dot2">2</div>
+        <div class="step-line" id="line2"></div>
+        <div class="step-dot" id="dot3">✓</div>
+      </div>
+
+      {% if error %}
+      <div class="error-msg">⚠ {{ error }}</div>
+      {% endif %}
+
+      <!-- ── STEP 1: FILL DETAILS ── -->
+      <div class="reg-step" id="step1">
+        <form id="registerForm" onsubmit="sendRegisterOTP(event)">
+          <div class="input-group">
+            <span class="icon">👤</span>
+            <input
+              type="text"
+              id="reg_username"
+              placeholder="Username"
+              required
+              autocomplete="username"
+            />
+          </div>
+          <div class="input-group">
+            <span class="icon">📧</span>
+            <input
+              type="email"
+              id="reg_email"
+              placeholder="Email Address"
+              required
+              autocomplete="email"
+            />
+          </div>
+          <div class="input-group">
+            <span class="icon">📱</span>
+            <input
+              type="tel"
+              id="reg_phone"
+              placeholder="+91XXXXXXXXXX"
+              required
+            />
+          </div>
+          <div class="input-group">
+            <span class="icon">🔒</span>
+            <input
+              type="password"
+              id="regPass"
+              placeholder="Password"
+              required
+              autocomplete="new-password"
+            />
+            <span class="toggle" onclick="togglePass('regPass')">👁</span>
+          </div>
+          <div class="input-group">
+            <span class="icon">🔒</span>
+            <input
+              type="password"
+              id="confirmPass"
+              placeholder="Confirm Password"
+              required
+              autocomplete="new-password"
+            />
+            <span class="toggle" onclick="togglePass('confirmPass')">👁</span>
+          </div>
+          <div
+            id="step1Error"
+            class="error-msg"
+            style="display: none; margin-bottom: 12px"
+          ></div>
+          <button type="submit" id="sendOTPBtn">📱 Send OTP to Verify →</button>
+        </form>
+      </div>
+
+      <!-- ── STEP 2: ENTER OTP ── -->
+      <div class="otp-step" id="step2">
+        <p class="otp-hint">Enter the 6-digit OTP sent to your mobile number</p>
+        <p class="otp-phone-display" id="otpPhoneDisplay">+91XXXXXXXXXX</p>
+
+        <div class="otp-boxes">
+          <input
+            class="otp-box"
+            id="o1"
+            maxlength="1"
+            inputmode="numeric"
+            pattern="[0-9]"
+          />
+          <input
+            class="otp-box"
+            id="o2"
+            maxlength="1"
+            inputmode="numeric"
+            pattern="[0-9]"
+          />
+          <input
+            class="otp-box"
+            id="o3"
+            maxlength="1"
+            inputmode="numeric"
+            pattern="[0-9]"
+          />
+          <input
+            class="otp-box"
+            id="o4"
+            maxlength="1"
+            inputmode="numeric"
+            pattern="[0-9]"
+          />
+          <input
+            class="otp-box"
+            id="o5"
+            maxlength="1"
+            inputmode="numeric"
+            pattern="[0-9]"
+          />
+          <input
+            class="otp-box"
+            id="o6"
+            maxlength="1"
+            inputmode="numeric"
+            pattern="[0-9]"
+          />
+        </div>
+
+        <div
+          id="step2Error"
+          class="error-msg"
+          style="display: none; margin-bottom: 12px"
+        ></div>
+
+        <button onclick="verifyRegisterOTP()" id="verifyBtn">
+          ✅ Verify &amp; Create Account
+        </button>
+
+        <span class="resend-link">
+          Didn't receive it?
+          <a id="resendLink" onclick="resendOTP()" style="display: none"
+            >Resend OTP</a
+          >
+          <span id="resendTimer"></span>
+        </span>
+
+        <p style="margin-top: 16px; text-align: center">
+          <a
+            onclick="backToStep1()"
+            style="
+              color: var(--text-muted, #6b7280);
+              font-size: 13px;
+              cursor: pointer;
+            "
+          >
+            ← Change Details
+          </a>
+        </p>
+      </div>
+
+      <p>Already have an account? <a href="/login">Login</a></p>
+    </div>
+
+    <script>
+      function togglePass(id) {
+        let p = document.getElementById(id);
+        p.type = p.type === "password" ? "text" : "password";
+      }
+
+      /* ── OTP BOX AUTO-ADVANCE ── */
+      const otpIds = ["o1", "o2", "o3", "o4", "o5", "o6"];
+      otpIds.forEach((id, i) => {
+        const el = document.getElementById(id);
+        el.addEventListener("input", () => {
+          if (el.value && i < 5) document.getElementById(otpIds[i + 1]).focus();
+        });
+        el.addEventListener("keydown", (e) => {
+          if (e.key === "Backspace" && !el.value && i > 0)
+            document.getElementById(otpIds[i - 1]).focus();
+        });
+      });
+
+      function getOTP() {
+        return otpIds.map((id) => document.getElementById(id).value).join("");
+      }
+
+      /* ── RESEND TIMER ── */
+      let resendSecs = 0;
+      let resendInterval = null;
+
+      function startResendTimer(secs) {
+        resendSecs = secs;
+        document.getElementById("resendLink").style.display = "none";
+        const timer = document.getElementById("resendTimer");
+        clearInterval(resendInterval);
+        resendInterval = setInterval(() => {
+          resendSecs--;
+          timer.textContent = " Resend in " + resendSecs + "s";
+          if (resendSecs <= 0) {
+            clearInterval(resendInterval);
+            timer.textContent = "";
+            document.getElementById("resendLink").style.display = "inline";
+          }
+        }, 1000);
+      }
+
+      /* ── STEP 1 → SEND OTP ── */
+      async function sendRegisterOTP(e) {
+        e.preventDefault();
+
+        const username = document.getElementById("reg_username").value.trim();
+        const email = document.getElementById("reg_email").value.trim();
+        const phone = document.getElementById("reg_phone").value.trim();
+        const pass = document.getElementById("regPass").value;
+        const confirm = document.getElementById("confirmPass").value;
+        const errDiv = document.getElementById("step1Error");
+
+        /* Client-side validation */
+        const emailPat = /^[^ ]+@[^ ]+\.[a-z]{2,3}$/;
+        const passPat = /^(?=.*[A-Z])(?=.*[0-9]).{6,}$/;
+
+        if (!emailPat.test(email)) {
+          showErr(errDiv, "Enter a valid email address.");
+          return;
+        }
+        if (!passPat.test(pass)) {
+          showErr(errDiv, "Password needs 1 uppercase, 1 number, min 6 chars.");
+          return;
+        }
+        if (pass !== confirm) {
+          showErr(errDiv, "Passwords do not match.");
+          return;
+        }
+        if (!phone.startsWith("+")) {
+          showErr(errDiv, "Phone must include country code e.g. +91XXXXXXXXXX");
+          return;
+        }
+
+        errDiv.style.display = "none";
+        const btn = document.getElementById("sendOTPBtn");
+        btn.innerHTML = '<span class="sending-spinner"></span> Sending OTP...';
+        btn.disabled = true;
+
+        try {
+          const res = await fetch("/send-register-otp", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ username, email, phone, password: pass }),
+          });
+          const data = await res.json();
+
+          if (data.status === "sent") {
+            /* Move to step 2 */
+            document.getElementById("step1").classList.add("hidden");
+            document.getElementById("step2").classList.add("active");
+            document.getElementById("otpPhoneDisplay").textContent = phone;
+            document.getElementById("dot1").classList.remove("active");
+            document.getElementById("dot1").classList.add("done");
+            document.getElementById("line1").classList.add("done");
+            document.getElementById("dot2").classList.add("active");
+            document.getElementById("o1").focus();
+            startResendTimer(60);
+          } else {
+            showErr(errDiv, data.error || "Failed to send OTP. Try again.");
+          }
+        } catch (err) {
+          showErr(errDiv, "Network error. Check your connection.");
+        }
+
+        btn.innerHTML = "📱 Send OTP to Verify →";
+        btn.disabled = false;
+      }
+
+      /* ── STEP 2 → VERIFY OTP ── */
+      async function verifyRegisterOTP() {
+        const otp = getOTP();
+        const errDiv = document.getElementById("step2Error");
+
+        if (otp.length < 6) {
+          showErr(errDiv, "Enter the complete 6-digit OTP.");
+          return;
+        }
+
+        const btn = document.getElementById("verifyBtn");
+        btn.innerHTML = '<span class="sending-spinner"></span> Verifying...';
+        btn.disabled = true;
+
+        try {
+          const res = await fetch("/verify-register-otp", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ otp }),
+          });
+          const data = await res.json();
+
+          if (data.status === "ok") {
+            /* Step 3 — done, redirect */
+            document.getElementById("dot2").classList.remove("active");
+            document.getElementById("dot2").classList.add("done");
+            document.getElementById("line2").classList.add("done");
+            document.getElementById("dot3").classList.add("done");
+            btn.innerHTML = "✅ Account Created!";
+            setTimeout(() => {
+              window.location.href =
+                "/login?success=Account created. Please log in.";
+            }, 1200);
+          } else {
+            showErr(errDiv, data.error || "Wrong OTP. Try again.");
+            btn.innerHTML = "✅ Verify &amp; Create Account";
+            btn.disabled = false;
+            otpIds.forEach((id) => (document.getElementById(id).value = ""));
+            document.getElementById("o1").focus();
+          }
+        } catch (err) {
+          showErr(errDiv, "Network error. Try again.");
+          btn.innerHTML = "✅ Verify &amp; Create Account";
+          btn.disabled = false;
+        }
+      }
+
+      /* ── RESEND ── */
+      async function resendOTP() {
+        document.getElementById("resendLink").style.display = "none";
+        const res = await fetch("/resend-register-otp", { method: "POST" });
+        const data = await res.json();
+        if (data.status === "sent") startResendTimer(60);
+      }
+
+      /* ── BACK ── */
+      function backToStep1() {
+        document.getElementById("step2").classList.remove("active");
+        document.getElementById("step1").classList.remove("hidden");
+        document.getElementById("dot1").classList.remove("done");
+        document.getElementById("dot1").classList.add("active");
+        document.getElementById("dot2").classList.remove("active");
+        document.getElementById("line1").classList.remove("done");
+        otpIds.forEach((id) => (document.getElementById(id).value = ""));
+      }
+
+      function showErr(el, msg) {
+        el.textContent = "⚠ " + msg;
+        el.style.display = "block";
+      }
+    </script>
+  </body>
+</html>

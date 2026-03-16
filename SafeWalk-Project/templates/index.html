@@ -1,0 +1,106 @@
+<!doctype html>
+<html>
+  <head>
+    <title>SafeWalk</title>
+
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='style.css') }}"
+    />
+  </head>
+
+  <body>
+    <header class="navbar">
+      <h1>SafeWalk</h1>
+
+      <nav>
+        <a href="/login">Login</a>
+        <a href="/register">Register</a>
+      </nav>
+    </header>
+
+    <!-- HERO SECTION -->
+
+    <section class="hero-main">
+      <div class="hero-overlay"></div>
+
+      <div class="hero-content">
+        <h2>Safe Navigation for Every Walk</h2>
+
+        <p>
+          Navigate smarter with real-time safety alerts, danger detection, and
+          safest route prediction.
+        </p>
+
+        <div class="hero-buttons">
+          <a href="/register" class="btn-main">Start Your Safe Journey</a>
+
+          <a href="/login" class="btn-secondary">Login</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- FEATURES -->
+
+    <section class="features">
+      <h2>Why SafeWalk?</h2>
+
+      <div class="feature-container">
+        <div class="feature-box">
+          <h3>📍 Live Location Tracking</h3>
+          <p>Track your location in real time while walking.</p>
+        </div>
+
+        <div class="feature-box">
+          <h3>🚨 SOS Emergency</h3>
+          <p>Send emergency alerts with your location instantly.</p>
+        </div>
+
+        <div class="feature-box">
+          <h3>🛑 Danger Zone Detection</h3>
+          <p>Get alerts when entering unsafe areas.</p>
+        </div>
+
+        <div class="feature-box">
+          <h3>🛣 Safest Route</h3>
+          <p>Find the safest path to reach your destination.</p>
+        </div>
+      </div>
+    </section>
+    <section class="map-preview">
+      <h2>See SafeWalk in Action</h2>
+
+      <p class="map-desc">
+        Live preview of our safety navigation system with real-time mapping.
+      </p>
+
+      <div id="previewMap"></div>
+    </section>
+
+    <!-- Leaflet CDN -->
+
+    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+
+    <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+
+    <script>
+      var map = L.map("previewMap").setView([17.385, 78.4867], 12);
+
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        attribution: "© OpenStreetMap",
+      }).addTo(map);
+
+      var marker = L.marker([17.385, 78.4867]).addTo(map);
+
+      marker.bindPopup("SafeWalk Demo Location").openPopup();
+    </script>
+    <footer class="footer">
+      <div class="footer-content">
+        <p>Mini Project &copy; 2026 <span>SafeWalk</span> | Stay Safe Always</p>
+        <div class="footer-links">
+          Privacy Policy | Terms of Service | Contact Us
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>
